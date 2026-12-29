@@ -1,0 +1,16 @@
+
+
+export const {{camel}} = createTable(
+	"{{snake}}",
+	t => ({
+		id: t.serial("id").primaryKey(),
+		title: t.text("title").notNull(),
+		authorId: t
+			.text("author_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		createdAt: t.timestamp("created_at").notNull().defaultNow(),
+		updatedAt: t.timestamp("updated_at").notNull().defaultNow(),
+	}),
+	t => [index("{{snake}}_author_id_idx").on(t.authorId)]
+)

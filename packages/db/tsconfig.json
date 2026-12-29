@@ -1,0 +1,10 @@
+{
+	"extends": "@quanby-it-solutions/tsconfig/pkg",
+	"compilerOptions": {
+		"baseUrl": "./",
+		"rootDir": "./src",
+		"outDir": "./dist"
+	},
+	"include": ["src/**/*"],
+	"exclude": ["drizzle.config.ts"]
+}

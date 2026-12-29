@@ -1,0 +1,62 @@
+name: Metrics report
+
+# Monthly throughput and quality report (scripts/metrics-report.mjs): merged
+# PRs, contributors, agent share, revert rate, guardrails, eslint-disable count,
+# hand-written comment lines, verification debt, skill prose, untagged rule
+# instructions, CI failures by check and CI minutes per merged PR. Every run
+# covers the last 6 complete months, so the first run is the baseline. Results go
+# to the job summary and the run log. A metric that cannot be read shows "not
+# measured"; the run does not fail because of it.
+#
+# Automerge pilot: NO-GO, decided 2026-12-24. Blocker: the report has no full
+# month since the verification gates landed (December 2026), and it needs two.
+# Review again on 2027-03-01, with January and February. Nothing merges by itself
+# until a person records a "go".
+on:
+  schedule:
+    - cron: "0 3 1 * *"
+  workflow_dispatch:
+    inputs:
+      months:
+        description: Complete calendar months to report (1-24)
+        type: number
+        default: 6
+
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+
+jobs:
+  metrics:
+    name: Metrics report
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22.22.1
+
+      - name: Report
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          MONTHS: ${{ inputs.months || '6' }}
+        # Job summaries have no API, so the report also goes to the run log,
+        # which can be downloaded. pipefail keeps a failing script failing the step.
+        run: |
+          set -o pipefail
+          node scripts/metrics-report.mjs --months "$MONTHS" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Skill use
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          { node scripts/skill-inventory.mjs usage || echo "Skill use was not measured."; } | tee -a "$GITHUB_STEP_SUMMARY"

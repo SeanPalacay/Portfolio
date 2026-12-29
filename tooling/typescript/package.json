@@ -1,0 +1,26 @@
+{
+	"name": "@quanby-it-solutions/tsconfig",
+	"version": "1.0.0",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Quanby-IT-Solutions/turbo-template.git",
+		"directory": "tooling/typescript"
+	},
+	"publishConfig": {
+		"registry": "https://npm.pkg.github.com"
+	},
+	"type": "module",
+	"exports": {
+		"./next.json": "./next.json",
+		"./nest.json": "./nest.json",
+		"./tool": "./tool.json",
+		"./pkg": "./pkg.json"
+	},
+	"files": [
+		"*.json",
+		"README.md"
+	],
+	"peerDependencies": {
+		"typescript": ">=5.9.0"
+	}
+}

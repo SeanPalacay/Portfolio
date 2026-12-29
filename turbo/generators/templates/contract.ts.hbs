@@ -1,0 +1,28 @@
+import { oc } from "@orpc/contract"
+import { z } from "zod"
+
+import { Create{{pascal}}Schema, {{pascal}}ItemSchema } from "./{{kebab}}.schema.js"
+
+export const {{camel}}Contract = {
+	list: oc
+		.route({
+			method: "GET",
+			path: "/{{kebab}}",
+			summary: "List {{title}}",
+			description: "The signed-in user's own rows, newest first.",
+			tags: ["{{title}}"],
+		})
+		.output(z.array({{pascal}}ItemSchema)),
+
+	create: oc
+		.route({
+			method: "POST",
+			path: "/{{kebab}}",
+			summary: "Create {{title}}",
+			description:
+				"Creates a row owned by the signed-in user. Send an Idempotency-Key header so a retry cannot create it twice.",
+			tags: ["{{title}}"],
+		})
+		.input(Create{{pascal}}Schema)
+		.output({{pascal}}ItemSchema),
+}

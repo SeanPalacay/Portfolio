@@ -1,0 +1,18 @@
+import { z } from "zod"
+
+export const {{pascal}}ItemSchema = z.object({
+	id: z.number().int().positive(),
+	title: z.string().min(1, "Title is required").max(255, "Title too long"),
+	authorId: z.string(),
+	createdAt: z
+		.union([z.date(), z.string()])
+		.transform(val => (typeof val === "string" ? new Date(val) : val)),
+	updatedAt: z
+		.union([z.date(), z.string()])
+		.transform(val => (typeof val === "string" ? new Date(val) : val)),
+})
+
+export const Create{{pascal}}Schema = {{pascal}}ItemSchema.pick({ title: true })
+
+export type {{pascal}}Item = z.infer<typeof {{pascal}}ItemSchema>
+export type Create{{pascal}}Input = z.infer<typeof Create{{pascal}}Schema>

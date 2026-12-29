@@ -1,0 +1,14 @@
+{
+	"$schema": "https://turborepo.com/schema.json",
+	"extends": ["//"],
+	"tasks": {
+		"test": {
+			"outputs": [],
+			"cache": false
+		},
+		"test:cov": {
+			"outputs": [],
+			"cache": false
+		}
+	}
+}

@@ -1,0 +1,73 @@
+{
+	"name": "@quanby-it-solutions/eslint-config",
+	"version": "1.0.0",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/Quanby-IT-Solutions/turbo-template.git",
+		"directory": "tooling/eslint"
+	},
+	"publishConfig": {
+		"registry": "https://npm.pkg.github.com"
+	},
+	"type": "module",
+	"exports": {
+		"./next": "./next.mjs",
+		"./nest": "./nest.mjs",
+		"./pkg": "./pkg.mjs",
+		"./type-safety": "./type-safety.mjs",
+		"./access-marker": "./access-marker.mjs",
+		"./boundaries": "./boundaries.mjs",
+		"./contract-first": "./contract-first.mjs",
+		"./effects": "./effects.mjs",
+		"./timers": "./timers.mjs",
+		"./app-structure": "./app-structure.mjs",
+		"./conventions": "./conventions.mjs",
+		"./env-access": "./env-access.mjs",
+		"./disable-comments": "./disable-comments.mjs",
+		"./project-root": "./project-root.mjs"
+	},
+	"scripts": {
+		"clean": "git clean -xdf .cache .turbo node_modules",
+		"format": "prettier --check . --ignore-path ../../.gitignore",
+		"lint": "eslint --flag unstable_native_nodejs_ts_config \"**/*.mjs\" --max-warnings 0",
+		"lint:fix": "eslint --flag unstable_native_nodejs_ts_config \"**/*.mjs\" --fix",
+		"typecheck": "tsc --noEmit",
+		"test": "node --test type-safety.test.mjs access-marker.test.mjs guardrail-loop.test.mjs boundaries.test.mjs contract-first.test.mjs effects.test.mjs timers.test.mjs app-structure.test.mjs conventions.test.mjs env-access.test.mjs disable-comments.test.mjs comment-ceiling.test.mjs project-root.test.mjs release-rules.test.mjs",
+		"test:cov": "node --test type-safety.test.mjs access-marker.test.mjs guardrail-loop.test.mjs boundaries.test.mjs contract-first.test.mjs effects.test.mjs timers.test.mjs app-structure.test.mjs conventions.test.mjs env-access.test.mjs disable-comments.test.mjs comment-ceiling.test.mjs project-root.test.mjs release-rules.test.mjs"
+	},
+	"dependencies": {
+		"@eslint-community/eslint-plugin-eslint-comments": "4.8.1",
+		"@eslint/compat": "1.4.1",
+		"@eslint/js": "9.39.2",
+		"@next/eslint-plugin-next": "16.4.1",
+		"@tanstack/eslint-plugin-query": "5.91.2",
+		"@typescript-eslint/parser": "8.52.0",
+		"eslint-config-prettier": "10.1.8",
+		"eslint-plugin-react": "7.37.5",
+		"eslint-plugin-react-hooks": "7.0.1",
+		"globals": "16.5.0",
+		"typescript-eslint": "8.52.0"
+	},
+	"devDependencies": {
+		"@quanby-it-solutions/prettier-config": "workspace:*",
+		"@quanby-it-solutions/tsconfig": "workspace:*",
+		"@types/node": "catalog:",
+		"eslint": "catalog:",
+		"prettier": "catalog:",
+		"typescript": "catalog:"
+	},
+	"prettier": "@quanby-it-solutions/prettier-config",
+	"files": [
+		"*.mjs",
+		"!*.test.mjs",
+		"!eslint.config.mjs",
+		"!release-rules.mjs",
+		"!guardrail-loop.mjs",
+		"!comment-ceiling.mjs",
+		"README.md"
+	],
+	"peerDependencies": {
+		"eslint": "^9.39.0",
+		"typescript": ">=5.9.0"
+	}
+}
