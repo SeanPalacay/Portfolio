@@ -19,7 +19,7 @@ export const featureMap: readonly FeatureMapEntry[] = [
 		access: "anonymous",
 		steps: [
 			"Open the home page while signed out.",
-			"Find the Turbo Template heading, welcome message, product description and Login link.",
+			"Find the PALUX heading, the introduction, the selected work and no links into the app.",
 		],
 		spec: "tests/home.spec.ts",
 		critical: false,
@@ -30,10 +30,10 @@ export const featureMap: readonly FeatureMapEntry[] = [
 		routes: ["/"],
 		access: "anonymous",
 		steps: [
-			"Scroll to the contract section and check that it stays in place while the baton slides past.",
-			"Rename the contract field and read the errors for the API and the web app.",
-			"Choose the db workspace and read what it depends on.",
-			"Ask for reduced motion and check that nothing is held or moved.",
+			"Wait for the 3D room, then scroll into the computer screen and read the captions change.",
+			"Choose Experience in the menu and land on that section.",
+			"Turn the hologram on and read what Lux says.",
+			"Turn motion off and read every caption at once.",
 		],
 		spec: "tests/home-story.spec.ts",
 		critical: false,
@@ -41,10 +41,10 @@ export const featureMap: readonly FeatureMapEntry[] = [
 	{
 		id: "auth-navigation",
 		name: "Switch between login and registration",
-		routes: ["/", "/login", "/register"],
+		routes: ["/login", "/register"],
 		access: "anonymous",
 		steps: [
-			"Choose Login on the home page, then Sign up on the login page.",
+			"Open Login, then choose Sign up.",
 			"Choose Sign in on the registration page to return to login.",
 		],
 		spec: "tests/navigation.spec.ts",
@@ -118,7 +118,7 @@ export const featureMap: readonly FeatureMapEntry[] = [
 		access: "authenticated",
 		steps: [
 			"Open the home page with the session established by the email sign-in API during test setup.",
-			"Check for a greeting with your name and a Logout button in place of the Login link.",
+			"Check for a greeting with your name and a Logout button.",
 		],
 		spec: "tests/authenticated.spec.ts",
 		critical: true,
@@ -198,7 +198,7 @@ export const featureMap: readonly FeatureMapEntry[] = [
 		routes: ["/", "/login", "/dashboard"],
 		access: "authenticated",
 		steps: [
-			"Choose Logout on the home page and wait for Login.",
+			"Choose Logout on the home page and wait for it to disappear.",
 			"Reopen Dashboard and confirm it redirects to Login.",
 		],
 		spec: "tests/authenticated.spec.ts",
@@ -399,13 +399,13 @@ export const featureMap: readonly FeatureMapEntry[] = [
 	},
 	{
 		id: "offline-dashboard-return",
-		name: "Stay on home when revisiting a failed dashboard offline",
-		routes: ["/", "/dashboard"],
+		name: "Stay on a public page when revisiting a failed dashboard offline",
+		routes: ["/", "/examples/todos", "/dashboard"],
 		access: "anonymous",
 		steps: [
-			"With the session service down and a placeholder session cookie, follow Dashboard from home.",
-			"After the alert appears, return home, disconnect and follow Dashboard again.",
-			"Check that home remains visible and the previous error is not replayed.",
+			"With the session service down and a placeholder session cookie, navigate to Dashboard from home.",
+			"After the alert appears, open the Todos API example, disconnect and follow its Dashboard link.",
+			"Check that the example remains visible and the previous error is not replayed.",
 		],
 		spec: "tests/sw-rsc-error-cache.spec.ts",
 		critical: false,
@@ -416,7 +416,7 @@ export const featureMap: readonly FeatureMapEntry[] = [
 		routes: ["/", "/session"],
 		access: "anonymous",
 		steps: [
-			"With the session service down and the service worker active, follow Session from home.",
+			"With the session service down and the service worker active, navigate to Session from home.",
 			"Find Server Session and check that the browser caches the successful page data.",
 		],
 		spec: "tests/sw-rsc-error-cache.spec.ts",

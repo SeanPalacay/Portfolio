@@ -1,5 +1,6 @@
 "use client"
 
+import { usePathname } from "next/navigation"
 import { Wifi01Icon, WifiDisconnected01Icon } from "@hugeicons/core-free-icons"
 import { HugeiconsIcon } from "@hugeicons/react"
 import { useIsMutating, useMutationState } from "@tanstack/react-query"
@@ -11,7 +12,8 @@ import { useOnlineStatus } from "@/features/pwa/lib/use-online-status"
  * Global connectivity indicator.
  *
  * Fixed badge in the top-right corner, mounted once in the root layout so it is
- * visible on every route.
+ * visible on every route. The public home page works without the API, so there it
+ * only appears for queued writes.
  *
  * - Offline: persistent red badge until the connection returns.
  * - Offline with queued writes: red badge showing how many todo changes wait.
@@ -22,6 +24,7 @@ import { useOnlineStatus } from "@/features/pwa/lib/use-online-status"
  */
 export function NetworkStatusIndicator() {
 	const isOnline = useOnlineStatus()
+	const isPublicHome = usePathname() === "/"
 
 	// Paused todo mutations waiting for connectivity (offline-queued writes).
 	const pausedFlags = useMutationState({
@@ -36,6 +39,9 @@ export function NetworkStatusIndicator() {
 
 	// Steady online with nothing to report → render nothing.
 	if (isOnline && phase === "idle") {
+		return null
+	}
+	if (isPublicHome && queuedCount === 0 && syncingCount === 0) {
 		return null
 	}
 

@@ -5,22 +5,30 @@ test.describe("home page", () => {
 		await page.goto("/")
 	})
 
-	test("displays the main heading", async ({ page }) => {
-		await expect(page.getByRole("heading", { level: 1 })).toContainText(/turbo template/i)
+	test("introduces Sean", async ({ page }) => {
+		await expect(page).toHaveTitle("PALUX, Sean Jethro Palacay")
+		await expect(page.getByRole("heading", { level: 1 })).toContainText("PALUX")
+		await expect(page.getByText(/Technical lead and full-stack engineer/)).toBeVisible()
 	})
 
-	test("shows welcome message for unauthenticated users", async ({ page }) => {
-		await expect(page.getByText(/welcome/i)).toBeVisible()
-		await expect(page.getByText(/everyone/i)).toBeVisible()
+	test("lists four projects", async ({ page }) => {
+		await expect(page.locator("#work").getByRole("heading", { level: 3 })).toHaveCount(4)
 	})
 
-	test("shows the product description", async ({ page }) => {
-		await expect(page.getByText(/full-stack monorepo template/i)).toBeVisible()
+	test("offers ways to get in touch", async ({ page }) => {
+		const contact = page.locator("#contact")
+		await expect(contact.getByRole("link", { name: /@gmail\.com$/ })).toHaveAttribute(
+			"href",
+			/^mailto:/
+		)
+		await expect(contact.getByRole("link", { name: "LinkedIn" })).toBeVisible()
+		await expect(contact.getByRole("link", { name: "GitHub" })).toBeVisible()
 	})
 
-	test("shows a Login CTA button linking to /login when logged out", async ({ page }) => {
-		const cta = page.getByRole("link", { name: /login/i })
-		await expect(cta).toBeVisible()
-		await expect(cta).toHaveAttribute("href", "/login")
+	test("shows visitors no links into the app", async ({ page }) => {
+		for (const name of ["Dashboard", "Session", "Login"]) {
+			await expect(page.getByRole("link", { name, exact: true })).toHaveCount(0)
+		}
+		await expect(page.getByRole("button", { name: "Logout" })).toHaveCount(0)
 	})
 })

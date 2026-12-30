@@ -1,5 +1,6 @@
 import { expect, type Page } from "@playwright/test"
 
+import { softNavigate } from "../soft-navigate.ts"
 import type { ProofJourney } from "./journey.ts"
 
 async function controlledHome(page: Page, url = "/") {
@@ -161,24 +162,23 @@ export const workerJourneys: Record<string, ProofJourney> = {
 		})
 	},
 	"offline-dashboard-return": async ({ page, step, baseURL }) => {
-		const link = page.getByRole("link", { name: "Dashboard" })
 		await step(async () => {
 			await outage(page, baseURL)
-			await link.click()
+			await softNavigate(page, "/dashboard")
 			await expect(page.getByTestId("session-unavailable")).toBeVisible()
 		})
 		try {
 			await step(async () => {
-				await controlledHome(page, new URL("/", page.url()).href)
+				await controlledHome(page, new URL("/examples/todos", page.url()).href)
 				await page.context().setOffline(true)
-				await link.click()
+				await page.getByRole("link", { name: /dashboard/i }).click()
 			})
 			await step(async () => {
-				// Allow a delayed client navigation to replace home before checking for replay.
+				// Allow a delayed client navigation to replace the page before checking for replay.
 				await page.waitForTimeout(2000)
 				await expect(page.getByTestId("session-unavailable")).toHaveCount(0)
-				await expect(page.getByRole("heading", { name: "TURBO TEMPLATE." })).toBeVisible()
-				await expect(page).toHaveURL(/\/$/)
+				await expect(page.getByText("Todos API Example")).toBeVisible()
+				await expect(page).toHaveURL(/\/examples\/todos$/)
 				await noCachedErrors(page)
 			})
 		} finally {
@@ -188,7 +188,7 @@ export const workerJourneys: Record<string, ProofJourney> = {
 	"cache-session-page": async ({ page, step, baseURL }) => {
 		await step(async () => {
 			await outage(page, baseURL, false)
-			await page.getByRole("link", { name: "Session" }).click()
+			await softNavigate(page, "/session")
 		})
 		await step(async () => {
 			await expect(page.getByText("Server Session")).toBeVisible()

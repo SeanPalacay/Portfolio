@@ -1,181 +1,213 @@
 import { expect, test, type Page } from "@playwright/test"
 
-/** Put a point of a scene at the top of the window, `screens` window heights past its start. */
-async function scrollInto(page: Page, id: string, screens = 0) {
-	await page.evaluate(
-		([target, past]) => {
-			const top = document.getElementById(target)!.getBoundingClientRect().top + window.scrollY
-			window.scrollTo({ top: top + past * window.innerHeight, behavior: "instant" })
-		},
-		[id, screens] as const
-	)
+import { softNavigate } from "../soft-navigate"
+
+/** The 3D room loads after the page. */
+async function waitForRoom(page: Page) {
+	await expect(page.locator("#c")).toHaveClass(/up/, { timeout: 30_000 })
 }
 
-const transformOf = (page: Page, selector: string) =>
-	page.locator(selector).evaluate(element => getComputedStyle(element).transform)
+/** Scroll to a share of the way through the opening scene. */
+const scrollThrough = (page: Page, share: number) =>
+	page.locator("#trip").evaluate((trip: HTMLElement, part) => {
+		window.scrollTo({
+			top: (trip.offsetHeight - window.innerHeight) * part,
+			behavior: "instant",
+		})
+	}, share)
 
-const heldTop = (page: Page, selector: string) =>
-	page.locator(selector).evaluate(element => Math.round(element.getBoundingClientRect().top))
-
-/** The scenes load after the page. They are running once they have moved the big baton. */
-async function waitForScenes(page: Page) {
-	await expect.poll(() => transformOf(page, "[data-big-baton]")).not.toBe("none")
-}
+const caption = (page: Page) => page.locator("#caps li.on")
 
 test.describe("home page story", () => {
-	test("scrolling plays a held scene, and scrolling back reverses it", async ({ page }) => {
-		await page.setViewportSize({ width: 1440, height: 900 })
+	test("scrolling moves through the captions, and back again", async ({ page }) => {
 		await page.goto("/")
-		await waitForScenes(page)
-
-		await scrollInto(page, "contract", 0.2)
-		await expect.poll(() => heldTop(page, ".relay-contract-hold")).toBe(0)
-		await page.waitForTimeout(900)
-		const early = await transformOf(page, "[data-big-baton]")
-
-		await scrollInto(page, "contract", 1.6)
-		await expect.poll(() => transformOf(page, "[data-big-baton]")).not.toBe(early)
-		expect(await heldTop(page, ".relay-contract-hold")).toBe(0)
-
-		await scrollInto(page, "contract", 0.2)
-		await expect.poll(() => transformOf(page, "[data-big-baton]")).toBe(early)
+		await waitForRoom(page)
+		await expect(caption(page)).toContainText("PALUX")
+		await scrollThrough(page, 0.6)
+		await expect(caption(page)).toContainText("Systems people rely on")
+		await expect(page.locator("#z")).toHaveClass(/up/)
+		await scrollThrough(page, 1)
+		await expect(caption(page)).toContainText("Apps that keep working")
+		await scrollThrough(page, 0)
+		await expect(caption(page)).toContainText("PALUX")
 	})
 
-	test("a section link lands on its heading", async ({ page }) => {
+	test("resizing inside the screen does not lose the room", async ({ page }) => {
 		await page.goto("/")
-		await page
-			.getByRole("navigation", { name: "Page sections" })
-			.getByRole("link", { name: "Agents" })
-			.click()
-		await expect(page.getByRole("heading", { name: /coach every ai agent/i })).toBeInViewport()
+		await waitForRoom(page)
+		await scrollThrough(page, 0.8)
+		await expect(page.locator("#c")).toHaveCSS("visibility", "hidden")
+		await page.setViewportSize({ width: 1000, height: 700 })
+		await scrollThrough(page, 0)
+		await expect(caption(page)).toContainText("PALUX")
+		await expect(page.locator("#c")).toHaveCSS("visibility", "visible")
+		await expect(page.locator("#z")).not.toHaveClass(/up/)
 	})
 
-	test("renaming the contract field shows who breaks", async ({ page }) => {
+	test("a menu link lands on its section, and Back returns", async ({ page }) => {
 		await page.goto("/")
-		const rename = page.getByRole("switch", { name: /rename completed to done/i })
-		await rename.click()
-		await expect(rename).toBeChecked()
-		await expect(page.getByText(/TS2339/)).toBeVisible()
-		await expect(page.getByText(/TS2353/)).toHaveCount(1)
-		await expect(page.getByText("API: todos.service.ts fails")).toBeVisible()
-		await rename.click()
-		await expect(page.getByText(/TS2339/)).toHaveCount(0)
+		await waitForRoom(page)
+		await page.getByRole("link", { name: "Experience" }).click()
+		await expect(page).toHaveURL(/#exp$/)
+		await expect(page.locator("#exp")).toBeFocused()
+		await expect(page.getByRole("heading", { name: "Experience" })).toBeInViewport()
+		await expect(page.locator("#ring")).toBeHidden()
+		await page.goBack()
+		await expect(page).toHaveURL(/\/$/)
 	})
 
-	test("choosing a workspace lists what it depends on", async ({ page }) => {
+	test("the hologram answers questions", async ({ page }) => {
 		await page.goto("/")
-		await page.getByRole("button", { name: "db", exact: true }).click()
-		await expect(page.getByText("packages/db", { exact: true })).toBeVisible()
-		await expect(page.getByText(/^Depends on contracts, /)).toBeVisible()
+		await waitForRoom(page)
+		// The button and its panel follow a hologram that never stops moving.
+		await page.getByRole("button", { name: "Turn on the hologram" }).click({ force: true })
+		await expect(page.locator("#luxsay")).toContainText("I'm Lux", { timeout: 10_000 })
+		await page.getByRole("button", { name: "How do I reach him?" }).click({ force: true })
+		await expect(page.getByRole("button", { name: "Take me there" })).toBeVisible()
+		await page.keyboard.press("Escape")
+		await expect(page.locator("#luxpanel")).not.toHaveClass(/open/)
 	})
 
-	test("reduced motion shows the finished page and holds nothing", async ({ page }) => {
-		await page.setViewportSize({ width: 1440, height: 900 })
+	test("the page policy allows the record's player", async ({ page }) => {
+		await page.route("https://open.spotify.com/**", route =>
+			route.fulfill({ contentType: "text/html", body: "<p>player</p>" })
+		)
 		await page.goto("/")
-		await waitForScenes(page)
+		await waitForRoom(page)
+		await page.getByRole("link", { name: "Play The End Of The World" }).click({ force: true })
+		await expect(page.frameLocator("#tv iframe").getByText("player")).toBeVisible()
+		await page.locator("#tvoff").click()
+		await expect(page.locator("#tv")).toBeHidden()
+	})
+
+	test("the icon buttons keep their names, and the vinyl one plays the record", async ({
+		page,
+	}) => {
+		await page.route("https://open.spotify.com/**", route =>
+			route.fulfill({ contentType: "text/html", body: "<p>player</p>" })
+		)
+		await page.goto("/")
+		await waitForRoom(page)
+		const controls = page.locator("#foot")
+		await expect(controls).toHaveText("")
+		await controls.getByRole("button", { name: "Turn key sounds off" }).click()
+		await expect(controls.getByRole("button", { name: "Turn key sounds on" })).toBeVisible()
+		await controls.getByRole("button", { name: /^Play The End Of The World/ }).click()
+		await expect(page.locator("#tv iframe")).toHaveAttribute("src", /5TD9DWILo3k2FG7GmxyXML/)
+		await page.locator("#people").scrollIntoViewIfNeeded()
+		const player = (await page.locator("#tv iframe").boundingBox())!
+		expect(player.width).toBeGreaterThanOrEqual(280)
+		expect(player.height).toBe(80)
+		await expect(page.locator("#tv iframe")).toBeInViewport({ ratio: 1 })
+		await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }))
+		await controls.getByRole("button", { name: "Stop the record" }).click()
+		await expect(page.locator("#tv")).toBeHidden()
+	})
+
+	test("one click on the record asks Spotify to play", async ({ page }) => {
+		await page.route("https://open.spotify.com/**", route =>
+			route.fulfill({
+				contentType: "text/html",
+				body: `<p>waiting</p><script>
+					addEventListener("message", e => {
+						if (e.data.command !== "play") return
+						document.querySelector("p").textContent = "playing"
+						parent.postMessage({ type: "playback_update", payload: { isPaused: false, position: 1, duration: 9 } }, "*")
+					})
+					parent.postMessage({ type: "ready" }, "*")
+				</script>`,
+			})
+		)
+		await page.goto("/")
+		await waitForRoom(page)
+		await page.locator("#deck").click({ force: true })
+		await expect(page.frameLocator("#tv iframe").getByText("playing")).toBeVisible()
+		await expect(page.locator("#song")).toHaveAttribute("aria-busy", "false")
+	})
+
+	test("the music is on from the start and gives way to the record", async ({ page }) => {
+		await page.route("https://open.spotify.com/**", route =>
+			route.fulfill({ contentType: "text/html", body: "<p>player</p>" })
+		)
+		await page.goto("/")
+		await waitForRoom(page)
+		const music = page.locator("#snd")
+		const record = page.locator("#song")
+		await expect(music).toHaveClass(/\bon\b/)
+		await expect(record).not.toHaveClass(/\bon\b/)
+		await page.locator("#caps").click()
+		await expect(music).toHaveAttribute("title", "Turn music off")
+
+		await record.click()
+		await expect(music).toHaveAttribute("title", "Play the music")
+		await record.click()
+		await expect(music).toHaveAttribute("title", "Turn music off")
+
+		await music.click()
+		await expect(music).not.toHaveClass(/\bon\b/)
+		await page.reload()
+		await waitForRoom(page)
+		await expect(music).toHaveAttribute("title", "Play the music")
+	})
+
+	test("turning motion off shows every caption", async ({ page }) => {
+		await page.goto("/")
+		await waitForRoom(page)
+		await page.getByRole("button", { name: "Turn motion off" }).click()
+		await expect(page.locator(".palux")).toHaveClass(/still/)
+		for (const item of await page.locator("#caps li").all()) {
+			await expect(item).toHaveCSS("opacity", "1")
+		}
+		await expect(page.getByRole("button", { name: "Turn motion on" })).toBeVisible()
+	})
+
+	test("reduced motion starts with motion off", async ({ page }) => {
 		await page.emulateMedia({ reducedMotion: "reduce" })
-		await expect.poll(() => transformOf(page, "[data-big-baton]")).toBe("none")
-		await expect(page.locator(".relay-contract-hold")).not.toHaveCSS("position", "sticky")
+		await page.goto("/")
+		await expect(page.locator(".palux")).toHaveClass(/still/)
+		await expect(page.locator("#stage")).toHaveCSS("position", "relative")
 	})
 
-	test("reloading and coming back keep the reader's place", async ({ page }) => {
+	test("leaving stops the scene, and coming back starts it again", async ({ page }) => {
 		const errors: string[] = []
 		page.on("pageerror", error => errors.push(error.message))
-		await page.setViewportSize({ width: 1440, height: 900 })
+		await page.addInitScript(() => {
+			const request = window.requestAnimationFrame.bind(window)
+			const counter = window as unknown as { frames: number }
+			counter.frames = 0
+			window.requestAnimationFrame = draw => {
+				counter.frames++
+				return request(draw)
+			}
+		})
+		const frames = () => page.evaluate(() => (window as unknown as { frames: number }).frames)
 		await page.goto("/")
-		await waitForScenes(page)
-		await scrollInto(page, "checks")
-		const before = await page.evaluate(() => window.scrollY)
-		// Heights are fractions of a pixel, so the browser may round them differently.
-		const moved = () => page.evaluate(from => Math.abs(window.scrollY - from), before)
-
-		await page.reload()
-		await waitForScenes(page)
-		await expect.poll(moved).toBeLessThan(3)
-
-		await page.getByRole("link", { name: /^login$/i }).click()
+		await waitForRoom(page)
+		await softNavigate(page, "/login")
 		await expect(page).toHaveURL(/\/login/)
+		await page.waitForTimeout(500)
+		const before = await frames()
+		await page.waitForTimeout(500)
+		expect((await frames()) - before).toBeLessThan(5)
 		await page.goBack()
-		await waitForScenes(page)
-		await expect.poll(moved).toBeLessThan(3)
-		await expect(page.getByRole("heading", { name: /six hurdles/i })).toBeInViewport()
+		await waitForRoom(page)
 		expect(errors).toEqual([])
 	})
 
-	test("the header controls fit on every phone", async ({ page }) => {
-		for (const width of [320, 360, 390, 412, 430, 480]) {
-			await page.setViewportSize({ width, height: 800 })
-			await page.goto("/")
-			for (const control of [
-				page.getByRole("link", { name: /^login$/i }),
-				page.getByText("Menu", { exact: true }),
-			]) {
-				const box = (await control.boundingBox())!
-				expect(box.x + box.width, `right edge at ${width}px`).toBeLessThanOrEqual(width)
-			}
-		}
-	})
-
-	test("the section menu opens and closes on a phone", async ({ page }) => {
-		await page.setViewportSize({ width: 390, height: 844 })
-		await page.goto("/")
-		const menu = page.getByText("Menu", { exact: true })
-		const link = page
-			.getByRole("navigation", { name: "Page sections" })
-			.getByRole("link", { name: "Start" })
-		await menu.click()
-		await expect(link).toBeVisible()
-		await page.mouse.click(200, 800)
-		await expect(link).toBeHidden()
-		await menu.click()
-		await link.click()
-		await expect(page.getByRole("heading", { name: "On your marks" })).toBeInViewport()
-		await expect(link).toBeHidden()
-	})
-
 	test("nothing overflows sideways, from phone to desktop", async ({ page }) => {
-		// Names on their way in stick out on purpose. Measure where they end up.
-		await page.emulateMedia({ reducedMotion: "reduce" })
 		for (const width of [320, 390, 768, 1024, 1440]) {
 			await page.setViewportSize({ width, height: 800 })
 			await page.goto("/")
 			expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
-			// The page clips what sticks out, so ask the parts that have to fit.
-			for (const part of [".relay-header", ".relay-stack-row", ".relay-leg figure"]) {
-				const excess = await page
-					.locator(part)
-					.evaluateAll(items => Math.max(...items.map(item => item.scrollWidth - item.clientWidth)))
-				expect(excess, `${part} at ${width}px`).toBeLessThanOrEqual(0)
-			}
 		}
 	})
 })
 
-test.describe("home page without its animation file", () => {
-	// The service worker would fetch the file again and hand it to the page.
-	test.use({ serviceWorkers: "block" })
-
-	test("the page survives losing its animation file", async ({ page }) => {
-		// Only GSAP's own chunk names ScrollTrigger.
-		let isBlocked = false
-		await page.route("**/_next/static/chunks/*.js", async route => {
-			const response = await route.fetch()
-			if ((await response.text()).includes("ScrollTrigger")) {
-				isBlocked = true
-				await route.abort()
-			} else {
-				await route.fulfill({ response })
-			}
-		})
-		await page.goto("/")
-		await expect.poll(() => isBlocked).toBe(true)
-		await page.waitForTimeout(500)
-		// No scene may be running, or the file came from somewhere else after all.
-		await expect(page.locator("[data-running]")).toHaveCount(0)
-		expect(await transformOf(page, "[data-big-baton]")).toBe("none")
-		await expect(page.getByRole("heading", { level: 1 })).toContainText("TURBO")
-		await expect(page.getByRole("switch", { name: /rename completed to done/i })).toBeEnabled()
-	})
+test("the page survives losing its 3D room", async ({ page }) => {
+	await page.route("**/portfolio/room-2.bin.gz", route => route.abort())
+	await page.goto("/")
+	await expect(page.locator("#stage")).toHaveClass(/bad/)
+	await expect(page.getByRole("heading", { level: 1 })).toContainText("PALUX")
 })
 
 test.describe("home page without JavaScript", () => {
@@ -184,14 +216,15 @@ test.describe("home page without JavaScript", () => {
 	test("still shows every section", async ({ page }) => {
 		await page.goto("/")
 		for (const name of [
-			"Three apps leave the line together",
-			"Eleven workspaces, one stadium",
-			"The contract is the baton",
-			"Six hurdles before a change gets in",
-			"On your marks",
-			"Take the baton",
+			"Selected work",
+			"Fix it once, then make it a rule",
+			"What I can do",
+			"Experience",
+			"Training, talks and events",
+			"From freelance projects to leading and training teams",
+			"Let’s talk",
 		]) {
-			await expect(page.getByRole("heading", { name })).toBeVisible()
+			await expect(page.getByRole("heading", { name, exact: true })).toBeVisible()
 		}
 	})
 })

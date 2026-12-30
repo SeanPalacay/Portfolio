@@ -40,8 +40,8 @@ async function load(environment: Record<string, string> = {}, phase = PHASE_DEVE
 async function headersWith(environment?: Record<string, string>) {
 	const { config } = await load(environment)
 	const rules = (await config.headers?.()) ?? []
-	expect(rules.map(rule => rule.source)).toEqual(["/:path*"])
-	return new Map(rules.flatMap(rule => rule.headers.map(({ key, value }) => [key, value])))
+	expect(rules.map(rule => rule.source)).toEqual(["/:path*", "/portfolio/:path*"])
+	return new Map(rules[0]?.headers.map(({ key, value }) => [key, value]))
 }
 
 async function directive(name: string, environment?: Record<string, string>) {
@@ -110,6 +110,10 @@ describe("page headers", () => {
 	it("allow eval in development only", async () => {
 		expect(await directive("script-src", { NODE_ENV: "development" })).toContain("'unsafe-eval'")
 		expect(await directive("script-src", { NODE_ENV: "production" })).not.toContain("'unsafe-eval'")
+	})
+
+	it("frame only the player the home page uses", async () => {
+		expect(await directive("frame-src")).toBe("frame-src 'self' https://open.spotify.com")
 	})
 
 	it("refuse to be framed, in the current and the older header", async () => {

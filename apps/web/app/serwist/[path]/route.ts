@@ -73,6 +73,8 @@ const route = isProd
 	? createSerwistRoute({
 			swSrc: "app/sw.ts",
 			useNativeEsbuild: true,
+			// The home page's media is 18 MB. Browsers fetch what they show, not all of it on install.
+			globIgnores: ["**/node_modules/**/*", "public/portfolio/**/*"],
 			additionalPrecacheEntries: [{ url: "/~offline", revision: offlineRevision }],
 		})
 	: null

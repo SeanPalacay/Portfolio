@@ -67,54 +67,49 @@ export const coreJourneys: Record<string, ProofJourney> = {
 			await expect(page).toHaveURL("/")
 		})
 		await step(async () => {
-			await expect(page.getByRole("heading", { level: 1 })).toContainText(/turbo template/i)
-			await expect(page.getByText(/welcome everyone/i)).toBeVisible()
-			await expect(page.getByText(/full-stack monorepo template/i)).toBeVisible()
-			const login = page.getByRole("link", { name: /^login$/i })
-			await expect(login).toBeVisible()
-			await expect(login).toHaveAttribute("href", "/login")
+			await expect(page.getByRole("heading", { level: 1 })).toContainText("PALUX")
+			await expect(page.getByText(/Technical lead and full-stack engineer/)).toBeVisible()
+			await expect(page.getByRole("heading", { name: "Selected work" })).toBeVisible()
+			await expect(page.getByRole("link", { name: /^login$/i })).toHaveCount(0)
 		})
 	},
 	"home-story": async ({ page, step }) => {
-		const baton = page.locator("[data-big-baton]")
-		const transform = () => baton.evaluate(element => getComputedStyle(element).transform)
-		const scrollPast = (screens: number) =>
-			page.locator("#contract").evaluate((section, past) => {
-				const top = section.getBoundingClientRect().top + window.scrollY
-				window.scrollTo({ top: top + past * window.innerHeight, behavior: "instant" })
-			}, screens)
 		await step(async () => {
 			await page.setViewportSize({ width: 1440, height: 900 })
 			await page.goto("/")
-			await expect.poll(transform).not.toBe("none")
-			await scrollPast(0.2)
-			const early = await transform()
-			await scrollPast(1)
-			await expect.poll(transform).not.toBe(early)
-			await expect(
-				page.getByRole("heading", { name: "The contract is the baton" })
-			).toBeInViewport()
+			await expect(page.locator("#c")).toHaveClass(/up/, { timeout: 30_000 })
+			await page.locator("#trip").evaluate((trip: HTMLElement) => {
+				window.scrollTo({
+					top: (trip.offsetHeight - window.innerHeight) * 0.6,
+					behavior: "instant",
+				})
+			})
+			await expect(page.locator("#caps li.on")).toContainText("Systems people rely on")
 		})
 		await step(async () => {
-			await page.getByRole("switch", { name: /rename completed to done/i }).click()
-			await expect(page.getByText(/TS2339/)).toBeVisible()
-			await expect(page.getByText(/TS2353/)).toBeVisible()
+			await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }))
+			await page.getByRole("link", { name: "Experience" }).click()
+			await expect(page).toHaveURL("/#exp")
+			await expect(page.getByRole("heading", { name: "Experience" })).toBeInViewport()
 		})
 		await step(async () => {
-			await page.getByRole("button", { name: "db", exact: true }).click()
-			await expect(page.getByText(/^Depends on contracts, /)).toBeVisible()
+			await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }))
+			// The button follows a hologram that never stops moving.
+			await page.getByRole("button", { name: "Turn on the hologram" }).click({ force: true })
+			await expect(page.locator("#luxsay")).toContainText("I'm Lux", { timeout: 10_000 })
 		})
 		await step(async () => {
-			await page.emulateMedia({ reducedMotion: "reduce" })
-			await expect.poll(transform).toBe("none")
-			await expect(page.locator(".relay-contract-hold")).not.toHaveCSS("position", "sticky")
+			await page.getByRole("button", { name: "Turn motion off" }).click()
+			await expect(page.locator(".palux")).toHaveClass(/still/)
+			await expect(page.getByRole("heading", { name: "Apps that keep working" })).toHaveCSS(
+				"opacity",
+				"1"
+			)
 		})
 	},
 	"auth-navigation": async ({ page, step }) => {
 		await step(async () => {
-			await page.goto("/")
-			await page.getByRole("link", { name: /^login$/i }).click()
-			await expect(page).toHaveURL("/login")
+			await page.goto("/login")
 			await followSignUp(page)
 		})
 		await step(async () => {

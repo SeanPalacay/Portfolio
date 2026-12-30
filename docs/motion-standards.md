@@ -2,7 +2,7 @@
 
 How to build motion in `apps/web` when a project asks for it. The `creative-motion` skill has the workflow and `motion-browser-review` has the browser checks.
 
-**Status: in use on `/`.** The home page added `gsap` 3.15.1, `@gsap/react` 2.1.2 and `apps/web/core/motion/`. Reuse them; they work with React Compiler. There are still no motion tokens in `globals.css`: the home page scopes its values in `apps/web/features/home/landing.css`.
+**Status: available, not in use.** `gsap` 3.15.1, `@gsap/react` 2.1.2 and `apps/web/core/motion/` are installed and work with React Compiler. Reuse them. The home page on `/` does not use them: it is a three.js room and canvas drawings with their own frame loop in `apps/web/features/home/scene/`, stopped by `core/lib/timing/lifetime.ts`. There are still no motion tokens in `globals.css`: the home page scopes its values in `apps/web/features/home/landing.css`.
 
 ## Values
 
@@ -56,7 +56,7 @@ A simple scroll-linked effect may only need a CSS scroll timeline; see step 2 of
 
    Use the workspace catalog only if a second workspace needs them.
 
-4. Check the page weight with `pnpm -F @repo/e2e-web perf bundle`. Load GSAP only on routes that use it, and after the page: `features/home/components/landing-motion-loader.tsx` shows how, including what happens when the file never arrives.
+4. Check the page weight with `pnpm -F @repo/e2e-web perf bundle`. Load GSAP only on routes that use it, and after the page: `features/home/components/scene-root.tsx` shows the same pattern for three.js: a dynamic import whose failure leaves a readable page.
 
 Lenis, ScrollSmoother, Motion and Three.js are not part of this. Each needs its own reason, license check and approval.
 

@@ -1,0 +1,168 @@
+import { loadGzippedAsset } from "@/core/lib/static-asset"
+import { type Lifetime } from "@/core/lib/timing/lifetime"
+
+import { createDrawings, trainAt } from "./drawings"
+import { createHologram } from "./hologram"
+import { createKeySounds } from "./key-sounds"
+import { createMusic } from "./music"
+import { createPortal } from "./portal"
+import { createRecordPlayer } from "./record-player"
+import { createSkies } from "./stars"
+import { asset, clamp, createWorld, ease, LAST_STOP, ROOM, showToggle } from "./world"
+
+type Room = { size: () => void; render: (t: number, time: number) => void }
+
+/** Brings the home page to life. Everything it starts stops with `lifetime`. */
+export function startScene(root: HTMLElement, lifetime: Lifetime) {
+	const world = createWorld(root, lifetime)
+	const { signal, stage, bar, zoom } = world
+	let room: Room | null = null
+	let isRunning = false
+	let wasCity = false
+	let wasFilm = false
+	let lastBeat = 0
+
+	const target = () => {
+		if (world.still) return 0
+		const max = world.trip.offsetHeight - innerHeight
+		const x = clamp(-world.trip.getBoundingClientRect().top / max, 0, 0.99999) * (LAST_STOP + 0.25)
+		const stop = Math.min(LAST_STOP, Math.floor(x))
+		return stop >= LAST_STOP ? LAST_STOP : stop + ease(clamp((x - stop - 0.1) / 0.86))
+	}
+
+	const drawings = createDrawings(world)
+
+	const showDrawings = (time: number) => {
+		const { cur } = world
+		const isCity = cur > ROOM + 0.6 && cur < ROOM + 1.5
+		if (isCity && !wasCity && trainAt(world, time) > 0.98) world.trainStart = time
+		wasCity = isCity
+		const isFilm = cur > ROOM + 2.55
+		if (isFilm && !wasFilm) world.filmStart = time
+		wasFilm = isFilm
+		const beat =
+			cur > ROOM + 0.2 ? Math.floor(time / 24) : cur < ROOM + 0.75 ? Math.floor(time / 60) : 0
+		if (cur !== world.zt || beat !== lastBeat) {
+			lastBeat = beat
+			drawings.paint(zoom, cur - ROOM, time)
+		}
+		if (world.zt === -1) {
+			zoom.classList.add("up")
+			world.canvas.style.visibility = "hidden"
+		}
+		world.zt = cur
+	}
+
+	const tick = (time: number) => {
+		if (!world.seen || document.hidden || !room) {
+			isRunning = false
+			return
+		}
+		world.frame(tick)
+		const to = target()
+		world.cur += (to - world.cur) * 0.11
+		if (Math.abs(to - world.cur) < 0.0004) world.cur = to
+		world.px += (world.mx - world.px) * 0.05
+		world.py += (world.my - world.py) * 0.05
+		if (world.cur < ROOM) {
+			room.render(world.cur, time)
+			if (zoom.classList.contains("up")) {
+				zoom.classList.remove("up")
+				world.canvas.style.visibility = ""
+				world.zt = -1
+			}
+		} else {
+			showDrawings(time)
+		}
+		bar.style.transform = `scaleX(${world.cur / LAST_STOP})`
+		const stop = Math.round(world.cur)
+		const caption = stop < 2 ? stop : stop === 2 ? 1 : stop - 1
+		if (caption !== world.shown) {
+			world.shown = caption
+			stage.classList.toggle("deep", caption === 4)
+			if (!world.still) world.caps.forEach((li, i) => li.classList.toggle("on", i === caption))
+		}
+	}
+
+	const wake = () => {
+		if (!room || isRunning || !world.seen || document.hidden) return
+		isRunning = true
+		world.frame(tick)
+	}
+
+	const applyMotion = () => {
+		root.classList.toggle("still", world.still)
+		root.querySelectorAll<HTMLImageElement>("img[data-still]").forEach(img => {
+			img.dataset.move ??= img.getAttribute("src") ?? ""
+			const src = (world.still ? img.dataset.still : img.dataset.move) ?? ""
+			if (img.getAttribute("src") !== src) img.src = src
+		})
+		showToggle(world.hint, !world.still, world.still ? "Turn motion on" : "Turn motion off")
+		world.shown = -2
+		world.mx = world.my = 0
+		world.cur = target()
+		room?.size()
+		wake()
+	}
+
+	const fail = () => {
+		if (signal.aborted) return
+		stage.classList.add("bad")
+		bar.style.transform = "scaleX(0)"
+	}
+
+	const openRoom = async () => {
+		const [{ createRoom }, geometry] = await Promise.all([
+			import("./room"),
+			loadGzippedAsset(asset("room-2.bin.gz"), signal),
+		])
+		if (signal.aborted) return
+		const made = createRoom(world, {
+			geometry,
+			drawings,
+			onReady: () => {
+				room = made
+				wake()
+				world.after(1200, drawings.prepare)
+			},
+			onFail: fail,
+		})
+	}
+
+	createSkies(world)
+	createHologram(world)
+	createRecordPlayer(world)
+	createPortal(world)
+	createKeySounds(world)
+	createMusic(world)
+
+	const observer = new IntersectionObserver(([entry]) => {
+		world.seen = entry?.isIntersecting ?? false
+		wake()
+	})
+	observer.observe(stage)
+	world.onEnd(() => observer.disconnect())
+	document.addEventListener("visibilitychange", wake, { signal })
+	window.addEventListener(
+		"pointermove",
+		e => {
+			if (e.pointerType !== "mouse" || world.still) return
+			world.mx = (e.clientX / innerWidth) * 2 - 1
+			world.my = (e.clientY / innerHeight) * 2 - 1
+		},
+		{ passive: true, signal }
+	)
+	world.hint.addEventListener(
+		"click",
+		() => {
+			world.still = !world.still
+			scrollTo({ top: 0, behavior: "instant" })
+			applyMotion()
+		},
+		{ signal }
+	)
+	window.addEventListener("resize", () => room?.size(), { signal })
+
+	applyMotion()
+	openRoom().catch(fail)
+}

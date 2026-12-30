@@ -17,7 +17,6 @@ test.describe("authenticated home page", () => {
 	})
 
 	test("shows the logged-in user's name", async ({ page }) => {
-		// Authenticated home page greets with "Hello [name]" instead of "Welcome Everyone!"
 		await expect(page.locator("p").filter({ hasText: /^Hello\s/ })).toBeVisible()
 	})
 

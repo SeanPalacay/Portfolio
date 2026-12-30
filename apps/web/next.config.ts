@@ -73,6 +73,8 @@ const config: NextConfig = {
 			"font-src 'self' data:",
 			// The origin only: a CSP path without a trailing slash matches nothing below it.
 			`connect-src 'self' ${apiOrigin}${isDev ? " ws: wss:" : ""}`.trim(),
+			// The record on the home page plays in Spotify's own player.
+			"frame-src 'self' https://open.spotify.com",
 			"worker-src 'self' blob:",
 			"manifest-src 'self'",
 			// Clickjacking: a framed page could turn a click into a role assignment.
@@ -98,7 +100,15 @@ const config: NextConfig = {
 			})
 		}
 
-		return [{ source: "/:path*", headers }]
+		return [
+			{ source: "/:path*", headers },
+			{
+				source: "/portfolio/:path*",
+				headers: [
+					{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=604800" },
+				],
+			},
+		]
 	},
 }
 

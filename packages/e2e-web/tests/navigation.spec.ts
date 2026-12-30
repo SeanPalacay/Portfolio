@@ -46,12 +46,6 @@ test.describe("protected route guards", () => {
 })
 
 test.describe("auth page cross-links", () => {
-	test("Login CTA on home navigates to /login", async ({ page }) => {
-		await page.goto("/")
-		await page.getByRole("link", { name: /login/i }).click()
-		await expect(page).toHaveURL(/\/login/)
-	})
-
 	test("login page Sign up link navigates to /register", async ({ page }) => {
 		await page.goto("/login")
 		await page.getByRole("link", { name: /sign up/i }).click()

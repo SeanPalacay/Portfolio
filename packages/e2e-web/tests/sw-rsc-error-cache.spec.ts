@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test"
 
 import { settleServiceWorker } from "../service-worker"
+import { softNavigate } from "../soft-navigate"
 
 /**
  * An RSC flight that carries an error row must not be written to the page
@@ -140,24 +141,26 @@ test.describe("page data cache", () => {
 			.context()
 			.addCookies([{ name: SESSION_COOKIE, value: "placeholder-session", url: origin }])
 
-		await page.getByRole("link", { name: "Dashboard" }).click()
+		await softNavigate(page, "/dashboard")
 		await expect(page.getByTestId("session-unavailable")).toBeVisible()
 		// The cache write is scheduled after the response. Wait before leaving
 		// so a stored error row cannot be missed.
 		await page.waitForTimeout(1_500)
-		await page.goto("/")
-		await expect(page.getByRole("link", { name: "Dashboard" })).toBeVisible()
+		// A public page with a link to the dashboard.
+		await page.goto("/examples/todos")
+		const link = page.getByRole("link", { name: /dashboard/i })
+		await expect(link).toBeVisible()
 
 		await page.context().setOffline(true)
-		await page.getByRole("link", { name: "Dashboard" }).click()
+		await link.click()
 		// A matching cached flight paints the error screen after the click.
-		// Wait for that paint before asserting it did not happen. The home
+		// Wait for that paint before asserting it did not happen. The public
 		// document must still be the one on screen: a failed full navigation
 		// would leave it blank, and that is not this result.
 		await page.waitForTimeout(2_000)
 		await expect(page.getByTestId("session-unavailable")).toHaveCount(0)
-		await expect(page.getByRole("heading", { name: "TURBO TEMPLATE." })).toBeVisible()
-		await expect(page).toHaveURL(/\/$/)
+		await expect(page.getByText("Todos API Example")).toBeVisible()
+		await expect(page).toHaveURL(/\/examples\/todos$/)
 
 		const stored = await cachedFlights(page, "/dashboard")
 		expect(stored.filter(entry => entry.error)).toEqual([])
@@ -171,7 +174,7 @@ test.describe("page data cache", () => {
 
 		await page.goto("/")
 		await settleServiceWorker(page)
-		await page.getByRole("link", { name: "Session" }).click()
+		await softNavigate(page, "/session")
 		await expect(page.getByText("Server Session")).toBeVisible()
 
 		await expect

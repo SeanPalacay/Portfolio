@@ -298,7 +298,8 @@ export function installSessionReadRecovery(page: Page): void {
 		return pageShowsFailedSessionRead({
 			requestedPath,
 			landedPath: landed,
-			signal,
+			// The home page shows a signed-out visitor nothing about accounts.
+			signal: signal === "unknown" && landed === "/" ? "out" : signal,
 		})
 	}
 
@@ -391,5 +392,5 @@ export async function signOutToLogin(page: Page): Promise<void> {
 		}
 	})
 
-	await expect(page.getByRole("link", { name: /^login$/i })).toBeVisible()
+	await expect(logout).toBeHidden()
 }
