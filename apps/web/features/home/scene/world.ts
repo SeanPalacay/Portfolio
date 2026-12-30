@@ -23,6 +23,15 @@ export function showToggle(button: Element, isOn: boolean, label: string) {
 	button.setAttribute("title", label)
 }
 
+/** Without a graphics card the browser draws WebGL on the processor, which this scene would block. */
+export function hasSoftwareGraphics() {
+	const gl = document.createElement("canvas").getContext("webgl2")
+	const names = gl?.getExtension("WEBGL_debug_renderer_info")
+	const renderer = String(gl?.getParameter(names ? names.UNMASKED_RENDERER_WEBGL : gl.RENDERER))
+	gl?.getExtension("WEBGL_lose_context")?.loseContext()
+	return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer)
+}
+
 /** What the parts of the scene share: elements, the scroll position, and who is talking. */
 export function createWorld(root: HTMLElement, lifetime: Lifetime) {
 	const find = (id: string) => root.querySelector<HTMLElement>(`#${CSS.escape(id)}`)
@@ -48,6 +57,8 @@ export function createWorld(root: HTMLElement, lifetime: Lifetime) {
 		bar: byId("bar").firstElementChild as HTMLElement,
 		caps: [...root.querySelectorAll("#caps li")],
 		still: matchMedia("(prefers-reduced-motion:reduce)").matches,
+		/** Draw less, and only when something changes. */
+		isLight: hasSoftwareGraphics(),
 		cur: 0,
 		mx: 0,
 		my: 0,

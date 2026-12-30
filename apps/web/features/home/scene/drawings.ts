@@ -12,6 +12,7 @@ export const trainAt = (world: World, ms: number) =>
 
 /** Every scene repaints the whole window each frame, and the pictures in it are 1600 wide. */
 const MOST_PIXELS = 3_000_000
+const FEWEST_PIXELS = 500_000
 
 /** Flat drawings that continue the zoom inside the computer screen. */
 export function createDrawings(world: World) {
@@ -105,7 +106,7 @@ export function createDrawings(world: World) {
 		g.save()
 		g.translate(x, y)
 		g.scale(k, k)
-		S("M-62 40H58C104 40 108 -22 62 -26C56 -84 -28 -92 -44 -36C-100 -42 -112 40 -62 40Z", c, w / k)
+		S("M -62 40H58C104 40 108 -22 62 -26C56 -84 -28 -92 -44 -36C-100 -42 -112 40 -62 40Z", c, w / k)
 		g.restore()
 	}
 	const check = (x: number, y: number, k: number, c: Paint, w: number) =>
@@ -523,7 +524,7 @@ export function createDrawings(world: World) {
 			leg(x, y + 22)
 			limb(`M${x - 46} ${y}Q${x - 66} ${y - 6} ${x - 70} ${y - 30 + Math.sin(t * 7) * 9}`)
 			body(
-				"M-30 -38H30Q50 -38 50 -18V12Q50 32 30 32H-4L-26 50L-24 32H-30Q-50 32 -50 12V-18Q-50 -38 -30 -38Z",
+				"M -30 -38H30Q50 -38 50 -18V12Q50 32 30 32H-4L-26 50L-24 32H-30Q-50 32 -50 12V-18Q-50 -38 -30 -38Z",
 				x,
 				y
 			)
@@ -544,7 +545,7 @@ export function createDrawings(world: World) {
 			C(0, 0, 54, "#0a0a0a")
 			C(0, 0, 46, "#fff")
 			C(0, 0, 34, "#dadada")
-			P("M-24 -12A28 28 0 0 1 -6 -27L-2 -20A21 21 0 0 0 -17 -8Z", "#fff")
+			P("M -24 -12A28 28 0 0 1 -6 -27L-2 -20A21 21 0 0 0 -17 -8Z", "#fff")
 			g.restore()
 			const k = Math.sin(t * 0.9) * 7
 			eyes(x + k, y - 1, 12, blink(1.3))
@@ -556,7 +557,7 @@ export function createDrawings(world: World) {
 				y = 196 + h
 			leg(x, y + 40)
 			limb(`M${x + 38} ${y + 4}Q${x + 56} ${y} ${x + 62} ${y - 20}`)
-			body("M-38 -54H16L38 -32V44H-38Z", x, y)
+			body("M -38 -54H16L38 -32V44H-38Z", x, y)
 			P(`M${x + 16} ${y - 54}V${y - 32}H${x + 38}Z`, "#b4b4b4")
 			eyes(x - 2, y - 14, 13, blink(2.4))
 			S(`M${x - 11} ${y + 3}Q${x - 2} ${y + 13} ${x + 7} ${y + 3}`, "#0a0a0a", 4)
@@ -1053,7 +1054,11 @@ export function createDrawings(world: World) {
 	function paint(cv: HTMLCanvasElement, t: number, ms = 0) {
 		clock = ms
 		const area = cv.clientWidth * cv.clientHeight,
-			d = Math.min(devicePixelRatio || 1, 2, Math.sqrt(MOST_PIXELS / Math.max(1, area))),
+			d = Math.min(
+				devicePixelRatio || 1,
+				2,
+				Math.sqrt((world.isLight ? FEWEST_PIXELS : MOST_PIXELS) / Math.max(1, area))
+			),
 			w = Math.round(cv.clientWidth * d),
 			h = Math.round(cv.clientHeight * d)
 		if (!w || !h) return
@@ -1107,7 +1112,7 @@ export function createDrawings(world: World) {
 	/** Load the wall photos and draw every scene once, unseen, so the first scroll finds them ready. */
 	const prepare = () => {
 		SLOTS.forEach(([, , , , names]) => names.forEach(shot))
-		for (let i = 0; i <= last; i++) {
+		for (let i = 0; i <= last && !world.isLight; i++) {
 			world.after(900 + i * 250, () => {
 				if (world.zt === -1) paint(world.zoom, i)
 			})

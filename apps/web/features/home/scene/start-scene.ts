@@ -21,6 +21,9 @@ export function startScene(root: HTMLElement, lifetime: Lifetime) {
 	let wasCity = false
 	let wasFilm = false
 	let lastBeat = 0
+	let lastTick = 0
+	let lastDraw = 0
+	let drawnAt = -1
 
 	const target = () => {
 		if (world.still) return 0
@@ -41,7 +44,11 @@ export function startScene(root: HTMLElement, lifetime: Lifetime) {
 		if (isFilm && !wasFilm) world.filmStart = time
 		wasFilm = isFilm
 		const beat =
-			cur > ROOM + 0.2 ? Math.floor(time / 24) : cur < ROOM + 0.75 ? Math.floor(time / 60) : 0
+			cur > ROOM + 0.2
+				? Math.floor(time / (world.isLight ? 250 : 24))
+				: cur < ROOM + 0.75
+					? Math.floor(time / 60)
+					: 0
 		if (cur !== world.zt || beat !== lastBeat) {
 			lastBeat = beat
 			drawings.paint(zoom, cur - ROOM, time)
@@ -53,6 +60,13 @@ export function startScene(root: HTMLElement, lifetime: Lifetime) {
 		world.zt = cur
 	}
 
+	/** In light mode the room is redrawn when it changed, or a few times a second while Lux is up. */
+	const needsRoom = (time: number) =>
+		!world.isLight ||
+		world.cur !== drawnAt ||
+		world.drawn === "" ||
+		((world.luxFace.on || world.deck.on) && time - lastDraw > 250)
+
 	const tick = (time: number) => {
 		if (!world.seen || document.hidden || !room) {
 			isRunning = false
@@ -60,12 +74,18 @@ export function startScene(root: HTMLElement, lifetime: Lifetime) {
 		}
 		world.frame(tick)
 		const to = target()
-		world.cur += (to - world.cur) * 0.11
+		const frames = Math.min(15, (time - lastTick) / (1000 / 60))
+		lastTick = time
+		world.cur += (to - world.cur) * (1 - 0.89 ** frames)
 		if (Math.abs(to - world.cur) < 0.0004) world.cur = to
-		world.px += (world.mx - world.px) * 0.05
-		world.py += (world.my - world.py) * 0.05
+		world.px += (world.mx - world.px) * (1 - 0.95 ** frames)
+		world.py += (world.my - world.py) * (1 - 0.95 ** frames)
 		if (world.cur < ROOM) {
-			room.render(world.cur, time)
+			if (needsRoom(time)) {
+				room.render(world.cur, time)
+				drawnAt = world.cur
+				lastDraw = time
+			}
 			if (zoom.classList.contains("up")) {
 				zoom.classList.remove("up")
 				world.canvas.style.visibility = ""
@@ -99,6 +119,7 @@ export function startScene(root: HTMLElement, lifetime: Lifetime) {
 		})
 		showToggle(world.hint, !world.still, world.still ? "Turn motion on" : "Turn motion off")
 		world.shown = -2
+		drawnAt = -1
 		world.mx = world.my = 0
 		world.cur = target()
 		room?.size()
@@ -129,6 +150,7 @@ export function startScene(root: HTMLElement, lifetime: Lifetime) {
 		})
 	}
 
+	root.classList.toggle("light", world.isLight)
 	createSkies(world)
 	createHologram(world)
 	createRecordPlayer(world)
@@ -146,7 +168,7 @@ export function startScene(root: HTMLElement, lifetime: Lifetime) {
 	window.addEventListener(
 		"pointermove",
 		e => {
-			if (e.pointerType !== "mouse" || world.still) return
+			if (e.pointerType !== "mouse" || world.still || world.isLight) return
 			world.mx = (e.clientX / innerWidth) * 2 - 1
 			world.my = (e.clientY / innerHeight) * 2 - 1
 		},
@@ -161,7 +183,14 @@ export function startScene(root: HTMLElement, lifetime: Lifetime) {
 		},
 		{ signal }
 	)
-	window.addEventListener("resize", () => room?.size(), { signal })
+	window.addEventListener(
+		"resize",
+		() => {
+			room?.size()
+			drawnAt = -1
+		},
+		{ signal }
+	)
 
 	applyMotion()
 	openRoom().catch(fail)

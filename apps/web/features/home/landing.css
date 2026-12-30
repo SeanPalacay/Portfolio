@@ -132,6 +132,8 @@
 		stroke: #fafafa;
 		stroke-opacity: 0.3;
 	}
+	&.light .sky circle,
+	&.light .mark circle,
 	&.still .sky circle,
 	&.still .mark circle {
 		animation: none;

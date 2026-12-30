@@ -68,17 +68,18 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 
 	const gl = new T.WebGLRenderer({
 		canvas: world.canvas,
-		antialias: true,
+		antialias: !world.isLight,
 		powerPreference: "high-performance",
 	})
 	gl.setClearColor(BACKGROUND)
-	gl.setPixelRatio(Math.min(devicePixelRatio || 1, 2))
+	gl.setPixelRatio(world.isLight ? 0.6 : Math.min(devicePixelRatio || 1, 2))
 	gl.toneMapping = T.NoToneMapping
 	const scene = new T.Scene(),
 		cam = new T.PerspectiveCamera(20, 1, 0.05, 80)
 	cam.up.set(0, 0, 1)
 	const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
 		small =
+			world.isLight ||
 			Math.max(screen.width, screen.height) * Math.min(devicePixelRatio || 1, 3) < 1500 ||
 			Math.min(screen.width, screen.height) < 700 ||
 			gl.capabilities.maxTextureSize < 4096
@@ -90,9 +91,51 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 		if (got === names.length) {
 			size()
 			if (!world.still) world.bar.style.transform = "scaleX(0)"
-			world.canvas.classList.add("up")
-			onReady()
+			const show = () => {
+				world.canvas.classList.add("up")
+				onReady()
+			}
+			if (world.isLight) warmUp(show)
+			else show()
 		}
+	}
+	/** Drawn by the processor, the whole first frame would block the page, so its parts go one by one. */
+	const warmUp = (done: () => void) => {
+		const parts = scene.children.filter(o => o.visible)
+		parts.forEach(o => (o.visible = false))
+		const context = gl.getContext() as WebGL2RenderingContext
+		// Hidden drawing only queues up, and showing the room would wait for all of it at once.
+		const whenDrawn = (then: () => void) => {
+			const fence = context.fenceSync(context.SYNC_GPU_COMMANDS_COMPLETE, 0)
+			context.flush()
+			const poll = () => {
+				const isDrawn =
+					!fence || context.getSyncParameter(fence, context.SYNC_STATUS) === context.SIGNALED
+				if (!isDrawn) return world.frame(poll)
+				context.deleteSync(fence)
+				then()
+			}
+			world.frame(poll)
+		}
+		let index = 0
+		const next = () => {
+			if (index >= parts.length) {
+				parts.forEach(o => (o.visible = true))
+				done()
+				return
+			}
+			const batch = parts.slice(index, index + 6)
+			index += batch.length
+			batch.forEach(o => (o.visible = true))
+			gl.render(scene, cam)
+			batch.forEach(o => (o.visible = false))
+			whenDrawn(next)
+		}
+		// Points the camera at the room, or every part would be culled.
+		world.frame(time => {
+			render(0, time)
+			whenDrawn(next)
+		})
 	}
 	const load = (u: string, f: (t: T.Texture) => void) =>
 		new T.TextureLoader().load(
@@ -101,6 +144,11 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 				if (world.signal.aborted) return t.dispose()
 				t.colorSpace = T.SRGBColorSpace
 				t.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy())
+				if (world.isLight) {
+					t.anisotropy = 1
+					t.generateMipmaps = false
+					t.minFilter = T.LinearFilter
+				}
 				f(t)
 				step()
 			},
@@ -896,7 +944,7 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 			gq.putImageData(od, 0, 0)
 			globePic = gc
 		}
-		im.src = asset("earth.webp")
+		if (!world.isLight) im.src = asset("earth.webp")
 		inc = (dt, time, t) => {
 			if (!U.map.value) return
 			const s = time / 1000
