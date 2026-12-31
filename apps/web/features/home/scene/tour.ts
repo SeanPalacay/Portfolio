@@ -42,7 +42,6 @@ export const STOPS: Stop[] = [
 	project("notary", bring("[data-signature]", 0.5, 0.5)),
 	project("invoicing", bring(".phones", 0.5, 0.5)),
 	project("procurement", countdown),
-	heading("suite"),
 	heading("exp"),
 	heading("people"),
 	project("how", bring(".loop li:last-child", 0, 0.36)),

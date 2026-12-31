@@ -16,9 +16,26 @@ const scrollThrough = (page: Page, share: number) =>
 		})
 	}, share)
 
+const setClock = (page: Page, time: string) =>
+	page.addInitScript(start => {
+		const RealDate = Date
+		const ahead = new RealDate(start).getTime() - RealDate.now()
+		const now = () => RealDate.now() + ahead
+		window.Date = new Proxy(RealDate, {
+			construct: (target, args: [number]) =>
+				new target(...(args.length ? args : ([now()] as [number]))),
+			get: (target, key) => (key === "now" ? now : (Reflect.get(target, key) as unknown)),
+		})
+	}, time)
+
+const OLD_WORLD = "2026-12-28T12:00:00"
+const NEW_WORLD = "2027-02-01T10:00:00"
+
 const caption = (page: Page) => page.locator("#caps li.on")
 
 test.describe("home page story", () => {
+	test.beforeEach(({ page }) => setClock(page, NEW_WORLD))
+
 	test("scrolling moves through the captions, and back again", async ({ page }) => {
 		await page.goto("/")
 		await waitForRoom(page)
@@ -64,7 +81,6 @@ test.describe("home page story", () => {
 		await expect(current).toHaveCount(0)
 		for (const [section, link] of [
 			["#notary", "Work"],
-			["#suite", "Work"],
 			["#exp", "Experience"],
 			["#people", "Experience"],
 			["#do", "About"],
@@ -269,7 +285,7 @@ test.describe("home page story", () => {
 			await lux.press("Enter")
 			await expect(page.locator("#luxsay")).toContainText("I'm Lux", { timeout: 10_000 })
 			await page.getByRole("button", { name: "Take the tour" }).press("Enter")
-			await expect(step(page)).toHaveText("1 of 17")
+			await expect(step(page)).toHaveText("1 of 16")
 		}
 
 		test("Next goes through every stop, and Finish leaves you at the contact details", async ({
@@ -277,9 +293,9 @@ test.describe("home page story", () => {
 		}) => {
 			await takeTour(page)
 			await expect(next(page)).toBeFocused()
-			for (let stop = 2; stop <= 17; stop++) {
+			for (let stop = 2; stop <= 16; stop++) {
 				await page.keyboard.press("Enter")
-				await expect(step(page)).toHaveText(`${stop} of 17`)
+				await expect(step(page)).toHaveText(`${stop} of 16`)
 			}
 			await expect(page.locator("#luxface")).toBeVisible()
 			await expect(page.locator("#contact .mail a")).toBeInViewport()
@@ -292,7 +308,7 @@ test.describe("home page story", () => {
 		test("he moves on by himself, even without his voice", async ({ page }) => {
 			await page.route("**/voice-6/*.mp3", route => route.abort())
 			await takeTour(page)
-			await expect(step(page)).toHaveText("2 of 17", { timeout: 20_000 })
+			await expect(step(page)).toHaveText("2 of 16", { timeout: 20_000 })
 			await expect(caption(page)).toContainText("I build AI for real work")
 		})
 
@@ -304,9 +320,9 @@ test.describe("home page story", () => {
 			const stopped = await page.evaluate(() => scrollY)
 			await page.waitForTimeout(600)
 			expect(Math.abs((await page.evaluate(() => scrollY)) - stopped)).toBeLessThan(250)
-			await expect(step(page)).toHaveText("2 of 17")
+			await expect(step(page)).toHaveText("2 of 16")
 			await next(page).press("Enter")
-			await expect(step(page)).toHaveText("3 of 17")
+			await expect(step(page)).toHaveText("3 of 16")
 			await expect(next(page)).toHaveText("Next")
 			await page.getByRole("button", { name: "Skip tour" }).press("Enter")
 			await expect(page.locator("#luxpanel")).not.toHaveClass(/open|tour/)
@@ -317,13 +333,14 @@ test.describe("home page story", () => {
 			await page.route("**/voice-6/*.mp3", route => route.abort())
 			await takeTour(page)
 			await page.waitForTimeout(14_000)
-			await expect(step(page)).toHaveText("1 of 17")
+			await expect(step(page)).toHaveText("1 of 16")
 			await next(page).press("Enter")
 			await expect(page.getByRole("heading", { name: "I build AI for real work" })).toBeInViewport()
 		})
 	})
 
 	test("the page policy allows the record's player", async ({ page }) => {
+		await setClock(page, OLD_WORLD)
 		await page.route("https://open.spotify.com/**", route =>
 			route.fulfill({ contentType: "text/html", body: "<p>player</p>" })
 		)
@@ -338,6 +355,7 @@ test.describe("home page story", () => {
 	test("the icon buttons keep their names, and the vinyl one plays the record", async ({
 		page,
 	}) => {
+		await setClock(page, OLD_WORLD)
 		await page.route("https://open.spotify.com/**", route =>
 			route.fulfill({ contentType: "text/html", body: "<p>player</p>" })
 		)
@@ -360,6 +378,7 @@ test.describe("home page story", () => {
 	})
 
 	test("one click on the record asks Spotify to play", async ({ page }) => {
+		await setClock(page, OLD_WORLD)
 		await page.route("https://open.spotify.com/**", route =>
 			route.fulfill({
 				contentType: "text/html",
@@ -381,6 +400,7 @@ test.describe("home page story", () => {
 	})
 
 	test("the music is on from the start and gives way to the record", async ({ page }) => {
+		await setClock(page, OLD_WORLD)
 		await page.route("https://open.spotify.com/**", route =>
 			route.fulfill({ contentType: "text/html", body: "<p>player</p>" })
 		)
@@ -403,6 +423,55 @@ test.describe("home page story", () => {
 		await page.reload()
 		await waitForRoom(page)
 		await expect(music).toHaveAttribute("title", "Play the music")
+	})
+
+	test("the new world plays its own record", async ({ page }) => {
+		await page.route("https://www.youtube-nocookie.com/**", route =>
+			route.fulfill({ contentType: "text/html", body: "<p>player</p>" })
+		)
+		await page.goto("/")
+		await waitForRoom(page)
+		await expect(page.locator("#count")).toHaveText("Happy New Year 2027")
+		await page.getByRole("link", { name: "Play Music All Over Her Body" }).click({ force: true })
+		await expect(page.frameLocator("#tv iframe").getByText("player")).toBeVisible()
+	})
+
+	for (const motion of ["no-preference", "reduce"] as const) {
+		test(`midnight opens the new world, with motion set to ${motion}`, async ({ page }) => {
+			test.setTimeout(60_000)
+			const errors: string[] = []
+			page.on("pageerror", error => errors.push(error.message))
+			await page.route("https://www.youtube-nocookie.com/**", route =>
+				route.fulfill({ contentType: "text/html", body: "<p>player</p>" })
+			)
+			await page.emulateMedia({ reducedMotion: motion })
+			await setClock(page, "2026-12-31T23:59:40")
+			await page.goto("/")
+			await expect(page.locator("#count")).toHaveText(/^2027 in 00:00:\d\d$/)
+			await expect(page.locator(".palux")).toHaveClass(/final/, { timeout: 20_000 })
+			await expect(page.locator(".palux")).toHaveClass(/reborn/, { timeout: 20_000 })
+			await expect(page.locator("#greeting")).toHaveText("Happy New Year 2027")
+			await expect(page.locator("#dawn")).toBeHidden({ timeout: 20_000 })
+			await expect(page.locator("#count")).toHaveText("Happy New Year 2027")
+			await expect(page.locator(".palux")).not.toHaveClass(/final/)
+			expect(errors).toEqual([])
+		})
+	}
+
+	test("Lux knows where the reader is in every section", async ({ page }) => {
+		const errors: string[] = []
+		page.on("pageerror", error => errors.push(error.message))
+		await page.goto("/")
+		await waitForRoom(page)
+		await page.getByRole("button", { name: "Turn on the hologram" }).press("Enter")
+		await expect(page.locator("#luxsay")).toContainText("I'm Lux", { timeout: 10_000 })
+		for (const id of ["work", "how", "do", "exp", "people", "about", "contact"]) {
+			await page
+				.locator(`#${id}`)
+				.evaluate(element => element.scrollIntoView({ behavior: "instant", block: "start" }))
+			await page.waitForTimeout(400)
+		}
+		expect(errors).toEqual([])
 	})
 
 	test("turning motion off shows every caption", async ({ page }) => {

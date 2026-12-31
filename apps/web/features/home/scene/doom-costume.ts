@@ -23,7 +23,10 @@ function shadeCloth(geometry: T.BufferGeometry, tone: (index: number) => number)
 		colors.fill(tone(i) * (0.12 + 1.25 * Math.max(0, normal.dot(LIGHT)) ** 2.4), i * 3, i * 3 + 3)
 	}
 	geometry.setAttribute("color", new T.BufferAttribute(colors, 3))
-	return new T.Mesh(geometry, new T.MeshBasicMaterial({ vertexColors: true, side: T.DoubleSide }))
+	return new T.Mesh(
+		geometry,
+		new T.MeshBasicMaterial({ color: 0x58c878, vertexColors: true, side: T.DoubleSide })
+	)
 }
 
 const halfWidth = (v: number) => 0.36 + 0.24 * Math.pow(clamp(v * 1.4), 0.7) + 0.02 * v

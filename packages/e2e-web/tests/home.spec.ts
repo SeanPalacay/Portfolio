@@ -15,15 +15,6 @@ test.describe("home page", () => {
 		await expect(page.locator("#work").getByRole("heading", { level: 3 })).toHaveCount(4)
 	})
 
-	test("lists the 28 products of the suite and links to them", async ({ page }) => {
-		const suite = page.locator("#suite")
-		await expect(suite.getByRole("listitem")).toHaveCount(28)
-		await expect(suite.getByRole("link", { name: "See them on quanbyit.com" })).toHaveAttribute(
-			"href",
-			"https://quanbyit.com/products"
-		)
-	})
-
 	test("the opening leads to the work and to an email", async ({ page }) => {
 		const opening = page.locator("#caps li").first()
 		await expect(opening.getByRole("link", { name: "See the work" })).toHaveAttribute(

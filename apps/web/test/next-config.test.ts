@@ -113,7 +113,9 @@ describe("page headers", () => {
 	})
 
 	it("frame only the player the home page uses", async () => {
-		expect(await directive("frame-src")).toBe("frame-src 'self' https://open.spotify.com")
+		expect(await directive("frame-src")).toBe(
+			"frame-src 'self' https://open.spotify.com https://www.youtube-nocookie.com"
+		)
 	})
 
 	it("refuse to be framed, in the current and the older header", async () => {

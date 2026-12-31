@@ -1,4 +1,7 @@
 import type { Lifetime } from "@/core/lib/timing/lifetime"
+import { env } from "@/env"
+
+import { skyAt } from "./sky-time"
 
 /** Stops 0 to `ROOM` are the 3D room, `ROOM` to `LAST_STOP` are the drawings inside the screen. */
 export const ROOM = 2
@@ -13,8 +16,12 @@ export const asset = (name: string) => `/portfolio/${name}`
 export const isFestive = (day: Date) =>
 	(day.getMonth() === 11 && day.getDate() > 19) || (day.getMonth() === 0 && day.getDate() < 16)
 
-/** The second Earth in the sky ends on its own on 1 March 2027. */
-export const isDoomed = (day: Date) => day < new Date(2027, 2, 1)
+/** Midnight where the visitor is. In development, `?midnight=20` puts it 20 seconds from now. */
+export function newYearAt(search: string, now: number) {
+	const seconds = new URLSearchParams(search).get("midnight")
+	if (seconds !== null && env.NODE_ENV !== "production") return now + Number(seconds) * 1000
+	return new Date(2027, 0, 1).getTime()
+}
 
 /** An icon button: `on` clears the slash, and the label says what a press does. */
 export function showToggle(button: Element, isOn: boolean, label: string) {
@@ -32,6 +39,9 @@ export function hasSoftwareGraphics() {
 	return /swiftshader|llvmpipe|softpipe|software|basic render/i.test(renderer)
 }
 
+/** Browsers keep a page silent until the visitor clicks, taps or presses a key. */
+export const mayPlaySound = () => navigator.userActivation?.hasBeenActive ?? false
+
 /** What the parts of the scene share: elements, the scroll position, and who is talking. */
 export function createWorld(root: HTMLElement, lifetime: Lifetime) {
 	const find = (id: string) => root.querySelector<HTMLElement>(`#${CSS.escape(id)}`)
@@ -40,6 +50,7 @@ export function createWorld(root: HTMLElement, lifetime: Lifetime) {
 		if (!element) throw new Error(`The home page has no #${id}`)
 		return element
 	}
+	const newYear = newYearAt(location.search, Date.now())
 	const logoPath = root.querySelector("#plx path")?.getAttribute("d") ?? ""
 
 	return {
@@ -75,10 +86,19 @@ export function createWorld(root: HTMLElement, lifetime: Lifetime) {
 		deck: { on: false, spin: 0, x: 0, y: 0, r: 0, show: false, mood: 0, beat: 0 },
 		luxFace: { level: 0, talk: 0, happy: 0, hover: false, on: false, look: 0, up: 0 },
 		luxPos: { x: 0, y: 0, r: 40, show: false },
+		newYear: { at: newYear, reborn: Date.now() >= newYear },
+		sky: skyAt(0),
+		quake: 0,
+		finale: 0,
+		rebirth: () => {},
 		duck: (_volume: number) => {},
 		pop: (_volume: number, _pan: number) => {},
 		holdMusic: (_isHeld: boolean) => {},
+		wantsMusic: () => false,
+		turnMusicOn: () => {},
 		stopRecord: () => {},
+		changeRecord: () => {},
+		playRecord: () => {},
 		whoosh: () => {},
 		portal: (id: string) => find(id)?.scrollIntoView({ behavior: "instant" }),
 	}

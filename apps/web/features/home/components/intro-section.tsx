@@ -45,6 +45,7 @@ export function IntroSection() {
 					<button id="luxhit" type="button" aria-label="Turn on the hologram" />
 					<ol id="caps">
 						<li className="on">
+							<p id="count" role="timer" />
 							<h1>
 								PALUX<small>Sean Jethro Palacay</small>
 							</h1>
@@ -64,6 +65,7 @@ export function IntroSection() {
 							</li>
 						))}
 					</ol>
+					<div id="last" aria-hidden="true" />
 					<div id="foot">
 						<div id="bar">
 							<i />
@@ -88,8 +90,15 @@ export function IntroSection() {
 					</div>
 				</div>
 			</section>
+			<div id="dawn">
+				<canvas id="party" aria-hidden="true" width="1" height="1" />
+				<p id="greeting" className="sr-only" role="status" />
+			</div>
 			<canvas id="ring" aria-hidden="true" width="1" height="1" hidden />
 			<div id="hole" aria-hidden="true" hidden />
+			<button id="sound" type="button" hidden>
+				Turn on the sound
+			</button>
 			<div id="tv" role="region" aria-label="Now playing" hidden>
 				<div />
 				<button
@@ -134,7 +143,7 @@ export function IntroSection() {
 						Take me there
 					</button>
 					<button type="button" data-ask="tour">
-						Take the tour <span>17 stops</span>
+						Take the tour <span>16 stops</span>
 					</button>
 					<button type="button" data-ask="who">
 						Who is he?

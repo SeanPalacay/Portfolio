@@ -21,7 +21,7 @@ export function RagFactoryDrawing() {
 					<path d="M670 296C730 296 720 186 780 186" />
 					<path d="M980 186H1040" />
 				</g>
-				<g className="trace" fill="none" stroke="#fff" strokeWidth="2.5">
+				<g className="trace" fill="none" stroke="#ffa84f" strokeWidth="2.5">
 					<path data-wire="split" pathLength="1" d="M290 186C350 186 340 76 400 76" />
 					<path data-wire="split" pathLength="1" d="M290 186C350 186 340 296 400 296" />
 					<path data-wire="merge" pathLength="1" d="M670 76C730 76 720 186 780 186" />
@@ -60,12 +60,12 @@ export function RagFactoryDrawing() {
 								y={114 + index * 38}
 								width={width}
 								height="24"
-								fill={index === 0 ? "#fff" : "#6a6a6a"}
+								fill={index === 0 ? "#5fd07a" : "#5a6a8c"}
 							/>
 						))}
 					</g>
 					<g data-node="answer" fill="#0a0a0a">
-						<rect x="1040" y="86" width="319" height="200" fill="#fff" />
+						<rect x="1040" y="86" width="319" height="200" fill="#ffa84f" />
 						<text x="1068" y="144">
 							A valid ID and
 						</text>
@@ -131,13 +131,13 @@ export function SignedDocumentDrawing() {
 					pathLength="1"
 					d="M104 424C124 366 146 352 142 388C138 424 122 438 134 420C152 392 164 388 164 408C166 428 182 398 190 402C198 408 188 426 202 418C222 404 226 372 218 392C210 420 230 428 262 400"
 					fill="none"
-					stroke="#080808"
+					stroke="#2456c8"
 					strokeWidth="4"
 					strokeLinecap="round"
 				/>
 				<g data-seal>
-					<g fill="none" stroke="#080808" strokeWidth="2">
-						<circle cx="366" cy="404" r="52" fill="#080808" />
+					<g fill="none" stroke="#b3261e" strokeWidth="2">
+						<circle cx="366" cy="404" r="52" fill="#c8342b" />
 						{SEAL_NOTCHES.map(angle => (
 							<path key={angle} d="M366 404m0-54v-9" transform={`rotate(${angle} 366 404)`} />
 						))}
@@ -167,7 +167,7 @@ function InvoiceState({ top, isSynced }: { top: number; isSynced: boolean }) {
 		<>
 			{isSynced ? (
 				<>
-					<circle cx="54" cy={top + 31} r="11" fill="#080808" />
+					<circle cx="54" cy={top + 31} r="11" fill="#1f9d55" />
 					<path d={`M48.5 ${top + 31}l4 4.5l7-8`} fill="none" stroke="#fff" strokeWidth="2.5" />
 				</>
 			) : (
@@ -176,7 +176,7 @@ function InvoiceState({ top, isSynced }: { top: number; isSynced: boolean }) {
 					cy={top + 31}
 					r="10"
 					fill="none"
-					stroke="#080808"
+					stroke="#d9822b"
 					strokeWidth="2"
 					strokeDasharray="4 3.85"
 				/>
@@ -250,7 +250,14 @@ function InvoicePhone({ isOnline }: { isOnline: boolean }) {
 					</g>
 				)
 			})}
-			<rect x="30" y="364" width="200" height="42" rx="21" />
+			<rect
+				x="30"
+				y="364"
+				width="200"
+				height="42"
+				rx="21"
+				fill={isOnline ? "#1f9d55" : "#2f6fe0"}
+			/>
 			<g fontSize="15" fontWeight="600" fill="#fff" textAnchor="middle">
 				{isOnline ? (
 					<>

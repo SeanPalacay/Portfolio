@@ -10,6 +10,19 @@ type Picture = { bitmap: ImageBitmap | null }
 export const trainAt = (world: World, ms: number) =>
 	(((((ms - world.trainStart) / 1000 + 1) % 10.8) + 10.8) % 10.8) / 9.2
 
+const LIGHTS = ["#ff5f57", "#febc2e", "#28c840"]
+/** Keywords, names, text, comments, numbers and types, as a code editor colors them. */
+const CODE = [
+	"#c792ea",
+	"#82aaff",
+	"#c3e88d",
+	"#56607f",
+	"#f78c6c",
+	"#ffcb6b",
+	"#89ddff",
+	"#d6deeb",
+]
+
 /** Every scene repaints the whole window each frame, and the pictures in it are 1600 wide. */
 const MOST_PIXELS = 3_000_000
 const FEWEST_PIXELS = 500_000
@@ -73,9 +86,9 @@ export function createDrawings(world: World) {
 	{
 		const h = halo.getContext("2d")!,
 			q = h.createRadialGradient(128, 128, 0, 128, 128, 128)
-		q.addColorStop(0, v(255))
-		q.addColorStop(0.45, v(255, 0.32))
-		q.addColorStop(1, v(255, 0))
+		q.addColorStop(0, "rgba(255,238,206,1)")
+		q.addColorStop(0.45, "rgba(255,205,140,.32)")
+		q.addColorStop(1, "rgba(255,190,120,0)")
 		h.fillStyle = q
 		h.fillRect(0, 0, 256, 256)
 	}
@@ -132,9 +145,9 @@ export function createDrawings(world: World) {
 		},
 		ok = (p: Picture): p is { bitmap: ImageBitmap } => p.bitmap !== null
 	/* a short looping film: the lights go out, the app keeps working, then everything syncs */
-	const nightOn = pic("night-on.webp"),
-		nightOff = pic("night-off.webp"),
-		phonePic = pic("phone.webp")
+	const nightOn = pic("night-on-2.webp"),
+		nightOff = pic("night-off-2.webp"),
+		phonePic = pic("phone-2.webp")
 	const STORY = 17,
 		seg = (t: number, a: number, b: number) => clamp((t - a) / (b - a)),
 		pop2 = (x: number) =>
@@ -178,7 +191,6 @@ export function createDrawings(world: World) {
 		g.fillStyle = lin(0, 720, 0, 1000, v(255), v(150 + 90 * on))
 		g.fillRect(0, 716, W, 284)
 		g.restore()
-		/* the screen */
 		const X0 = 602,
 			Y0 = 84,
 			SW = 396,
@@ -217,9 +229,8 @@ export function createDrawings(world: World) {
 			return d > 0 && d < 0.5 ? d / 0.5 : 0
 		}
 		const b1 = press(1.1) || press(7.05)
-		RR(868, 160, 106, 46, 23, b1 ? "#3a3a3a" : "#080808")
+		RR(868, 160, 106, 46, 23, b1 ? "#5b8ff0" : "#2f6fe0")
 		T(921, 190, "+ New", 20, "#fff", 600, "center")
-		/* status line */
 		const say: [string, number] =
 				t < 4.8
 					? ["Online", 0]
@@ -230,7 +241,7 @@ export function createDrawings(world: World) {
 							: ["All synced", 3],
 			bh = 54,
 			flash = Math.max(1 - seg(t, 4.8, 5.3), 0) * (t > 4.8 ? 1 : 0)
-		RR(626, 224, 348, bh, 27, say[1] === 0 || say[1] === 3 ? "#dcdcdc" : "#080808")
+		RR(626, 224, 348, bh, 27, ["#bfeccb", "#c2482f", "#2f6fe0", "#bfeccb"][say[1]]!)
 		if (flash) RR(626, 224, 348, bh, 27, v(255, flash * 0.6))
 		T(800, 259, say[0], 21, say[1] === 0 || say[1] === 3 ? "#080808" : "#fff", 500, "center")
 		if (say[1] === 2) {
@@ -239,7 +250,7 @@ export function createDrawings(world: World) {
 			g.beginPath()
 			g.roundRect(626, 224, 348, bh, 27)
 			g.clip()
-			R(626, 224 + bh - 5, 348 * q, 5, "#fff")
+			R(626, 224 + bh - 5, 348 * q, 5, "#a9ccff")
 			g.restore()
 		}
 		/* rows: [name, who, amount, time it appears, time it syncs] */
@@ -265,11 +276,11 @@ export function createDrawings(world: World) {
 				cy = y + 39
 			if (done) {
 				const z = sy < 0 ? 1 : Math.max(0, pop2(seg(t, sy, sy + 0.6)))
-				C(661, cy, 17 * z, "#080808")
+				C(661, cy, 17 * z, "#1f9d55")
 				if (z > 0.4) check(661, cy, 0.55 * z, "#fff", 3.2)
 			} else {
 				const wait = t > 10.9
-				g.strokeStyle = "#080808"
+				g.strokeStyle = wait ? "#2f6fe0" : "#d9822b"
 				g.lineWidth = 2.6
 				if (wait) {
 					g.beginPath()
@@ -330,12 +341,11 @@ export function createDrawings(world: World) {
 				"right"
 			)
 			const bp = t > sv && t < sv + 0.25
-			RR(626, fy + 302, 348, 56, 28, bp ? "#444" : "#080808")
+			RR(626, fy + 302, 348, 56, 28, bp ? "#5b8ff0" : "#2f6fe0")
 			T(800, fy + 338, t < 4.8 ? "Send invoice" : "Save on this phone", 21, "#fff", 600, "center")
 		}
 		form(1.35, 6.05, "Reyes Hardware", "Cement, 10 bags", 2900, 5.8)
 		form(7.3, 8.95, "Santos Store", "Rice, 25 kg", 1475, 8.7)
-		/* finger taps */
 		for (const [a, x, yy] of [
 			[1.1, 921, 183],
 			[5.8, 800, 630],
@@ -356,7 +366,6 @@ export function createDrawings(world: World) {
 		g.lineTo(X0, Y0 + 520)
 		g.fill()
 		g.restore()
-		/* light from the screen on the counter */
 		g.save()
 		g.globalCompositeOperation = "lighter"
 		glow(800, 968, 330, 0.2 + 0.14 * (1 - on), 46)
@@ -391,7 +400,6 @@ export function createDrawings(world: World) {
 		cloud(1270, 408, 1.05, "#fff", 6)
 		check(1270, 400, 1.7, "#fff", 7)
 		T(1270, 574, "Back online", 34, "#fff", 500, "center")
-		/* phone */
 		RR(588, 78, 424, 1000, 62, "#050505")
 		g.strokeStyle = "#fff"
 		g.lineWidth = 3
@@ -437,24 +445,30 @@ export function createDrawings(world: World) {
 			T(954, y + 42, a, 24, "#080808", 600, "right")
 		})
 	}
-	/* scene 2 */
 	let typed = 1,
 		caret = false
 	function screen(hole: Hole) {
 		let left = typed * 20500,
 			end = null
-		R(0, 0, W, H, "#0a0a0a")
-		R(0, 0, W, 62, "#141414")
-		for (let i = 0; i < 3; i++) C(38 + i * 30, 31, 8, v([255, 140, 80][i]!))
-		RR(210, 14, 230, 48, 8, "#0a0a0a")
-		RR(238, 34, 130, 8, 4, "#fff")
+		R(0, 0, W, H, "#0c0e16")
+		R(0, 0, W, 62, "#151826")
+		for (let i = 0; i < 3; i++) C(38 + i * 30, 31, 8, LIGHTS[i]!)
+		RR(210, 14, 230, 48, 8, "#0c0e16")
+		RR(238, 34, 130, 8, 4, "#ffa84f")
 		RR(480, 34, 110, 8, 4, "#5a5a5a")
 		RR(640, 34, 150, 8, 4, "#5a5a5a")
 		R(0, 61, 210, 1, "#333")
 		R(440, 61, 1160, 1, "#333")
 		R(180, 62, 1, 938, "#2c2c2c")
 		for (let i = 0; i < 19; i++)
-			RR(30 + (i % 4 ? 24 : 0), 102 + i * 46, 54 + rnd(i) * 56, 8, 4, i === 4 ? "#fff" : v(96))
+			RR(
+				30 + (i % 4 ? 24 : 0),
+				102 + i * 46,
+				54 + rnd(i) * 56,
+				8,
+				4,
+				i === 4 ? "#ffa84f" : ["#4a5d86", "#5b6a8c", "#3f7f86"][i % 3]!
+			)
 		for (let r = 0; r < 34; r++) {
 			RR(210, 96 + r * 27, 14, 6, 3, "#3a3a3a")
 			if (r === 13) R(181, 86 + r * 27, W, 26, v(255, 0.06))
@@ -466,14 +480,7 @@ export function createDrawings(world: World) {
 				const z = Math.min(w, left)
 				if (z > 0) {
 					end = [x + z + 7, 87 + r * 27]
-					RR(
-						x,
-						95 + r * 27,
-						z,
-						8,
-						4,
-						v([255, 190, 120, 84, 230][Math.floor(rnd(r * 7 + k * 3) * 5)]!)
-					)
+					RR(x, 95 + r * 27, z, 8, 4, CODE[Math.floor(rnd(r * 7 + k * 3) * CODE.length)]!)
 				}
 				left -= w
 				x += w + 13
@@ -483,7 +490,7 @@ export function createDrawings(world: World) {
 		glow(800, 450, 560, 0.2, 420)
 		RR(568, 256, 464, 350, 16, v(0, 0.55))
 		RR(576, 262, 448, 336, 12, "#f6f6f6")
-		for (let i = 0; i < 3; i++) C(600 + i * 20, 293, 5.5, v([20, 120, 190][i]!))
+		for (let i = 0; i < 3; i++) C(600 + i * 20, 293, 5.5, LIGHTS[i]!)
 		RR(690, 284, 280, 18, 9, "#dedede")
 		hole()
 		S("M600 324H1000V574H600Z", "#cfcfcf", 1)
@@ -497,12 +504,12 @@ export function createDrawings(world: World) {
 		const t = clock / 1000,
 			hop = (p: number, a = 7) => Math.abs(Math.sin(t * 2.1 + p)) * -a,
 			blink = (p: number) => ((t + p) % 3.4 < 0.14 ? 0.12 : 1)
-		const body = (d: Shape, x: number, y: number, r = 0) => {
+		const body = (d: Shape, x: number, y: number, c: string, r = 0) => {
 				g.save()
 				g.translate(x, y)
 				g.rotate(r)
 				S(d, "#0a0a0a", 18)
-				P(d, "#fff")
+				P(d, c)
 				g.restore()
 			},
 			eyes = (x: number, y: number, gap: number, b: number) => {
@@ -529,7 +536,8 @@ export function createDrawings(world: World) {
 			body(
 				"M -30 -38H30Q50 -38 50 -18V12Q50 32 30 32H-4L-26 50L-24 32H-30Q-50 32 -50 12V-18Q-50 -38 -30 -38Z",
 				x,
-				y
+				y,
+				"#5fd3c4"
 			)
 			eyes(x, y - 8, 15, blink(0))
 			S(`M${x - 9} ${y + 11}Q${x} ${y + 20} ${x + 9} ${y + 11}`, "#0a0a0a", 4)
@@ -544,10 +552,10 @@ export function createDrawings(world: World) {
 			g.translate(x, y)
 			g.rotate(a)
 			S("M32 -32L62 -62", "#0a0a0a", 30)
-			S("M32 -32L62 -62", "#fff", 15)
+			S("M32 -32L62 -62", "#ff8d5c", 15)
 			C(0, 0, 54, "#0a0a0a")
-			C(0, 0, 46, "#fff")
-			C(0, 0, 34, "#dadada")
+			C(0, 0, 46, "#ff8d5c")
+			C(0, 0, 34, "#cfeeff")
 			P("M -24 -12A28 28 0 0 1 -6 -27L-2 -20A21 21 0 0 0 -17 -8Z", "#fff")
 			g.restore()
 			const k = Math.sin(t * 0.9) * 7
@@ -560,37 +568,37 @@ export function createDrawings(world: World) {
 				y = 196 + h
 			leg(x, y + 40)
 			limb(`M${x + 38} ${y + 4}Q${x + 56} ${y} ${x + 62} ${y - 20}`)
-			body("M -38 -54H16L38 -32V44H-38Z", x, y)
-			P(`M${x + 16} ${y - 54}V${y - 32}H${x + 38}Z`, "#b4b4b4")
+			body("M -38 -54H16L38 -32V44H-38Z", x, y, "#ffd27a")
+			P(`M${x + 16} ${y - 54}V${y - 32}H${x + 38}Z`, "#e0a23c")
 			eyes(x - 2, y - 14, 13, blink(2.4))
 			S(`M${x - 11} ${y + 3}Q${x - 2} ${y + 13} ${x + 7} ${y + 3}`, "#0a0a0a", 4)
-			S(`M${x - 24} ${y + 22}H${x + 22}M${x - 24} ${y + 33}H${x + 8}`, "#a8a8a8", 4)
+			S(`M${x - 24} ${y + 22}H${x + 22}M${x - 24} ${y + 33}H${x + 8}`, "#b98a3a", 4)
 			C(x + 64, y - 34, 19, "#0a0a0a")
-			C(x + 64, y - 34, 15, "#fff")
+			C(x + 64, y - 34, 15, "#5fd07a")
 			S(`M${x + 57} ${y - 34}L${x + 62} ${y - 29}L${x + 71} ${y - 40}`, "#0a0a0a", 4)
 		}
 		/* the AI coding tools Sean uses, as plain names */
 		;(
 			[
-				["Claude Code", 578, 152],
-				["Cursor", 738, 104],
-				["Codex", 850, 98],
+				["Claude Code", 578, 152, "#f0a37f"],
+				["Cursor", 738, 104, "#e9edf5"],
+				["Codex", 850, 98, "#9fe0c4"],
 			] as const
-		).forEach(([n, x, w]) => {
+		).forEach(([n, x, w, c]) => {
 			RR(x - 5, 613, w + 10, 50, 25, "#0a0a0a")
-			RR(x, 618, w, 40, 20, "#fff")
+			RR(x, 618, w, 40, 20, c)
 			T(x + w / 2, 645, n, 20, "#0a0a0a", 600, "center")
 		})
 	}
 	/* scene 3: rendered city, with a moving train, cars, moon and clouds drawn on top */
-	const cityPic = pic("city.webp"),
-		nearPic = pic("city-near.webp"),
-		trainPic = pic("train.webp"),
-		glowPic = pic("train-glow.webp")
+	const cityPic = pic("city-2.webp"),
+		nearPic = pic("city-near-2.webp"),
+		trainPic = pic("train-2.webp"),
+		glowPic = pic("train-glow-2.webp")
 	function city(hole: Hole) {
 		if (!ok(cityPic)) return cityFlat(hole)
 		const t = clock / 1000
-		R(0, 0, W, H, lin(0, 0, 0, 640, "#030303", "#0b0b0b", "#2a2a2a", [1, "#6a6a6a"]))
+		R(0, 0, W, H, lin(0, 0, 0, 640, "#03050f", "#0a1030", "#2b2358", [1, "#b0563f"]))
 		for (let i = 0; i < 130; i++) {
 			const y = rnd(i + 99) * 330
 			C(
@@ -601,7 +609,7 @@ export function createDrawings(world: World) {
 			)
 		}
 		glow(1322, 104, 250, 0.3)
-		C(1322, 104, 47, lin(1285, 70, 1365, 140, "#ffffff", "#d2d2d2"))
+		C(1322, 104, 47, lin(1285, 70, 1365, 140, "#fff6dc", "#f0cf94"))
 		for (const [x, y, q, a] of [
 			[1308, 92, 12, 0.13],
 			[1336, 112, 9, 0.12],
@@ -619,7 +627,6 @@ export function createDrawings(world: World) {
 		g.drawImage(cityPic.bitmap, 0, 0, W, H)
 		if (ok(nearPic)) g.drawImage(nearPic.bitmap, 640, 330, 320, 200)
 		glow(800, 22, 34 + 10 * Math.sin(t * 2.2), 0.35 + 0.35 * Math.sin(t * 2.2))
-		/* cars on the two avenues */
 		g.save()
 		g.beginPath()
 		g.rect(0, 702, W, 298)
@@ -635,13 +642,21 @@ export function createDrawings(world: World) {
 				y = 600 + 16.6 * k,
 				a = Math.min(1, u * 6, (1 - u) * 6) * (toward ? 1 : 0.4)
 			for (const q of [-0.62, 0.62]) {
-				glow(x + q * k, y, toward ? 15 : 8, 0.95 * a)
+				if (toward) glow(x + q * k, y, 15, 0.95 * a)
+				else C(x + q * k, y, 4, `rgba(255,60,40,${a})`)
 				R(
 					x + q * k - 1.5,
 					y + 4,
 					3,
 					toward ? 58 : 30,
-					lin(0, y, 0, y + 60, v(255, 0.5 * a), v(255, 0))
+					lin(
+						0,
+						y,
+						0,
+						y + 60,
+						toward ? `rgba(255,225,170,${0.5 * a})` : `rgba(255,50,30,${0.6 * a})`,
+						"rgba(255,120,60,0)"
+					)
 				)
 			}
 		}
@@ -745,7 +760,6 @@ export function createDrawings(world: World) {
 		R(0, 520, W, 380, lin(0, 520, 0, 900, v(200, 0), v(200, 0.4)))
 		bank(22, 900, 240, 270, "#2c2c2c", v(255, 0.3), v(255, 0.45), 30, 56, 0, 0.55)
 		bank(15, 930, 230, 300, "#090909", v(255, 0.5), v(255, 0.92), 50, 84, 1, 0.66)
-		/* tower */
 		glow(800, 500, 460, 0.2, 560)
 		R(
 			660,
@@ -789,7 +803,6 @@ export function createDrawings(world: World) {
 		R(724, 402, 152, 106, "#050505")
 		hole()
 		R(724, 508, 152, 6, "#fff")
-		/* train */
 		R(0, 856, W, 3, "#fff")
 		R(0, 859, W, 18, "#1b1b1b")
 		for (let i = 0; i < 9; i++)
@@ -817,8 +830,8 @@ export function createDrawings(world: World) {
 		)
 	}
 	/* scene 4: a rendered training room with Sean's own photos in the frames */
-	const teamPicR = pic("team.webp"),
-		teamNear = pic("team-near.webp")
+	const teamPicR = pic("team-2.webp"),
+		teamNear = pic("team-near-2.webp")
 	const shots: Record<string, Picture> = {}
 	const shot = (n: string) => shots[n] || (shots[n] = pic(`photos/${n}.webp`, 760))
 	const SLOTS: [number, number, number, number, string[]][] = [
@@ -890,7 +903,6 @@ export function createDrawings(world: World) {
 			g.restore()
 			S(`M${x} ${y}H${x + w}V${y + h}H${x}Z`, v(0, 0.5), 1.6)
 		})
-		/* dust in the lamp light */
 		for (let i = 0; i < 46; i++) {
 			const x = (rnd(i) * W + Math.sin(t * 0.2 + i) * 30 + W) % W,
 				y = (((rnd(i + 60) * 640 - t * (3 + rnd(i + 9) * 5)) % 640) + 640) % 640
@@ -918,7 +930,6 @@ export function createDrawings(world: World) {
 		}
 		R(0, 726, W, 8, "#fff")
 		R(0, 734, W, 266, lin(0, 734, 0, 1000, "#3a3a3a", "#050505"))
-		/* framed prints */
 		for (const x of [196, 1200]) {
 			R(x + 10, 262, 212, 240, v(0, 0.16))
 			R(x, 250, 212, 240, "#0a0a0a")
@@ -946,7 +957,6 @@ export function createDrawings(world: World) {
 		R(548, 214, 528, 352, v(0, 0.18))
 		R(534, 194, 532, 352, "#0a0a0a")
 		hole()
-		/* lead */
 		P(
 			"M1090 690C1080 610 1086 556 1110 520Q1150 498 1190 520C1214 556 1220 610 1210 760H1090Z",
 			lin(1080, 0, 1220, 0, "#2b2b2b", "#0b0b0b")
@@ -958,7 +968,6 @@ export function createDrawings(world: World) {
 		C(1150, 456, 37, lin(1113, 0, 1187, 0, "#e2e2e2", "#8c8c8c"), 42)
 		P("M1111 452C1106 402 1196 398 1190 458C1180 432 1140 428 1111 452Z", "#0a0a0a")
 		S("M1138 518L1150 540L1162 518", "#f0f0f0", 3)
-		/* table and developers */
 		P("M250 676H1350L1560 1000H40Z", lin(0, 676, 0, 1000, "#5a5a5a", "#101010"))
 		R(250, 674, 1100, 4, "#fff")
 		for (const x of [430, 800, 1150]) {
@@ -1098,8 +1107,8 @@ export function createDrawings(world: World) {
 		g = c.getContext("2d")!
 		const sharpness = c.width / 1712
 		g.setTransform(sharpness, 0, 0, sharpness, 0, 0)
-		R(0, 0, 1712, 1000, "#0a0a0a")
-		R(0, 0, 1712, 62, "#141414")
+		R(0, 0, 1712, 1000, "#0c0e16")
+		R(0, 0, 1712, 62, "#151826")
 		g.translate(56, 0)
 		typed = amount
 		caret = blink

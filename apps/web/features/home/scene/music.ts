@@ -47,6 +47,13 @@ export function createMusic(world: World) {
 		sb = world.byId("snd"),
 		away = world.byId("sndoff"),
 		lay: Partial<Record<Layer, AudioParam>> = {}
+	world.wantsMusic = () => on
+	world.turnMusicOn = () => {
+		on = true
+		remember(on)
+		void begin()
+		level()
+	}
 	world.duck = v => {
 		dk = v
 		level()

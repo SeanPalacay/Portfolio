@@ -47,7 +47,8 @@
 	--k: #0a0a0a;
 	--w: #fff;
 	--g: #5c5c5c;
-	--p: #ececec;
+	--p: #ffeedd;
+	--accent: #fff;
 	--top: 60px;
 	--gap: max(4vw, 20px);
 	--out: cubic-bezier(0.23, 1, 0.32, 1);
@@ -209,6 +210,24 @@
 	#foot {
 		opacity: var(--ui, 1);
 	}
+	/* The light bands of the page are dark too: their paper and ink trade places. */
+	:is(.sheet, .notary, #exp, #how, .invoicing, #suite, #about) {
+		--k: #fff;
+		--w: #0f0f10;
+		--p: #171718;
+		--g: #b0b0b0;
+		color: var(--k);
+	}
+	:is(.notary, #exp, #how) {
+		background: var(--w);
+	}
+	.sign {
+		--k: #0a0a0d;
+	}
+	:is(.sheet, #suite, #exp, #how, #do, .notary, .invoicing) h3,
+	.areas h3 {
+		color: #fff;
+	}
 	/* Black and solid until the scene says which band is underneath. */
 	#top {
 		position: fixed;
@@ -224,12 +243,12 @@
 		background: none;
 	}
 	#top[data-tone="light"] {
-		background: var(--w);
-		color: var(--k);
+		background: #0f0f10;
+		color: var(--w);
 	}
 	#top[data-tone="gray"] {
-		background: var(--p);
-		color: var(--k);
+		background: #171718;
+		color: var(--w);
 	}
 	#top {
 		display: flex;
@@ -519,7 +538,8 @@
 			color 0.15s;
 	}
 	.go a:first-child {
-		background: #fff;
+		background: var(--accent);
+		border-color: var(--accent);
 		color: var(--k);
 	}
 	@media (hover: hover) {
@@ -632,9 +652,24 @@
 		border: 0;
 		border-radius: 12px;
 	}
+	/* YouTube asks for a player of at least 200 by 200 pixels. */
+	#tv iframe.video {
+		height: 200px;
+	}
+	@media (max-width: 600px) {
+		#tv:has(.video) {
+			top: 64px;
+			bottom: auto;
+			width: 276px;
+		}
+		#sound:not([hidden]) ~ #tv:has(.video) {
+			top: 132px;
+		}
+	}
 	#tvoff {
 		border: 1px solid #6a6a6a;
 		background: #0a0a0a;
+		color: #fff;
 	}
 	/* Spotify clips its player below 280px. */
 	@media (max-width: 370px) {
@@ -961,6 +996,138 @@
 	}
 	#sndoff[hidden] {
 		display: none;
+	}
+	#count {
+		margin: 0 0 14px 0.1em;
+		min-height: 1.4em;
+		font: 500 clamp(15px, 1.5vw, 21px)/1.4 var(--m);
+		font-variant-numeric: tabular-nums;
+		color: var(--accent);
+	}
+	#last {
+		position: absolute;
+		z-index: 2;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		font-size: min(62vh, 70vw);
+		font-weight: 800;
+		line-height: 1;
+		letter-spacing: -0.05em;
+		pointer-events: none;
+		color: #fff;
+	}
+	#caps,
+	#foot {
+		transition: opacity 0.6s;
+	}
+	&.reborn :is(#stage, #caps p, #caps h1 small, .go a, .toggle) {
+		transition:
+			color 1.2s,
+			background-color 1.2s,
+			border-color 1.2s;
+	}
+	&.final:not(.still) :is(#caps, #foot) {
+		opacity: 0;
+	}
+	&.still #last {
+		display: none;
+	}
+	#dawn {
+		position: fixed;
+		z-index: 70;
+		inset: 0;
+		display: grid;
+		place-items: center;
+		background: #fff;
+		color: var(--k);
+		opacity: 0;
+		visibility: hidden;
+		pointer-events: none;
+		transition:
+			opacity 2.6s cubic-bezier(0.4, 0, 0.6, 1),
+			visibility 2.6s;
+	}
+	#dawn.white {
+		opacity: 1;
+		visibility: visible;
+		transition-duration: 0.5s;
+	}
+	#sound {
+		position: fixed;
+		z-index: 71;
+		top: 72px;
+		left: 50%;
+		translate: -50%;
+		min-height: 48px;
+		padding: 0 22px;
+		border: 1px solid #fff;
+		background: var(--k);
+		color: var(--w);
+		font: inherit;
+		font-weight: 600;
+		cursor: pointer;
+	}
+	#dawn.white ~ #sound {
+		top: auto;
+		bottom: 32px;
+	}
+	#sound[hidden] {
+		display: none;
+	}
+	@media (hover: hover) {
+		#sound:hover {
+			background: var(--w);
+			color: var(--k);
+			border-color: var(--k);
+		}
+	}
+	#dawn.party {
+		background: none;
+	}
+	#party {
+		position: absolute;
+		color: inherit;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+	}
+	&.day {
+		#trip {
+			background: #fff4e6;
+		}
+		#stage,
+		.toggle:not(#tvoff, #sndoff),
+		#top[data-tone="stage"] {
+			color: var(--k);
+		}
+		#stage::before,
+		#stage::after {
+			background: linear-gradient(#fff4e600, #fff4e699 45%, #fff4e6b3);
+		}
+		#stage::before {
+			background: linear-gradient(#fff4e680, #fff4e600);
+		}
+		#caps h1 small,
+		#caps p {
+			color: #1c1c1c;
+		}
+		#stage .go a {
+			border-color: var(--k);
+		}
+		#stage .go a:first-child {
+			background: var(--k);
+			color: var(--w);
+		}
+		#stage .icon .slash-gap {
+			stroke: #fff4e6;
+		}
+		#bar {
+			background: #0005;
+		}
+		#bar i {
+			background: var(--k);
+		}
 	}
 	&:is(.still, .bad) #trip {
 		height: auto;
@@ -1340,6 +1507,7 @@
 		gap: clamp(14px, 2.4vw, 36px);
 	}
 	.days b {
+		color: var(--accent);
 		font-weight: 500;
 		font-size: min(44vw, 58svh);
 		font-variant-numeric: tabular-nums;
@@ -1372,7 +1540,7 @@
 		content: "";
 		position: absolute;
 		inset: -1px;
-		background: #fff;
+		background: var(--accent);
 		transform-origin: 50% 100%;
 	}
 	.bars i[data-spent]::after {
@@ -1504,7 +1672,7 @@
 		transform-origin: 0 0;
 	}
 	.spine > i:first-child {
-		background: #cfcfcf;
+		background: #3a3b42;
 	}
 	.row {
 		position: relative;

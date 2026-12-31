@@ -106,7 +106,7 @@ export function createHologram(world: World) {
 	const where = () => {
 		if (inRoom()) return ["hi", "c1", "c2", "c3", "c4"][Math.max(0, world.shown)] || "hi"
 		const y = innerHeight * 0.5
-		for (const k of ["work", "suite", "how", "do", "exp", "people", "about", "contact"]) {
+		for (const k of ["work", "how", "do", "exp", "people", "about", "contact"]) {
 			const r = world.byId(k).getBoundingClientRect()
 			if (r.top < y && r.bottom > y) return k
 		}
@@ -115,7 +115,7 @@ export function createHologram(world: World) {
 	async function speak(k: LineId, ask: boolean, wait = 0) {
 		stop()
 		const me = turn,
-			id = k === "hi" && fest ? "ny" : k,
+			id = k === "hi" && fest && world.newYear.reborn ? "ny" : k,
 			text = LINES[id]
 		said.add(k)
 		if (wait) {

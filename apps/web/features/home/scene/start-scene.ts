@@ -7,9 +7,11 @@ import { createHologram } from "./hologram"
 import { createKeySounds } from "./key-sounds"
 import { createMenu } from "./menu"
 import { createMusic } from "./music"
+import { createNewYear } from "./new-year"
 import { createPortal } from "./portal"
 import { createRecordPlayer } from "./record-player"
 import { createSearch } from "./search"
+import { createClock, skyAt } from "./sky-time"
 import { createSkies } from "./stars"
 import { asset, clamp, createWorld, ease, LAST_STOP, ROOM, showToggle } from "./world"
 
@@ -23,6 +25,9 @@ export async function startScene(root: HTMLElement, lifetime: Lifetime) {
 	let isRunning = false
 	let wasCity = false
 	let wasFilm = false
+	let wasDay = false
+	const clock = createClock(location.search)
+	let drawnLight = -1
 	let lastBeat = 0
 	let lastTick = 0
 	let lastDraw = 0
@@ -77,6 +82,11 @@ export async function startScene(root: HTMLElement, lifetime: Lifetime) {
 			return
 		}
 		world.frame(tick)
+		world.sky = skyAt(clock())
+		if (world.isLight && Math.abs(world.sky.light - drawnLight) > 0.04) {
+			drawnLight = world.sky.light
+			world.drawn = ""
+		}
 		const to = target()
 		const frames = Math.min(15, (time - lastTick) / (1000 / 60))
 		lastTick = time
@@ -99,6 +109,9 @@ export async function startScene(root: HTMLElement, lifetime: Lifetime) {
 			showDrawings(time)
 		}
 		bar.style.transform = `scaleX(${world.cur / LAST_STOP})`
+		const isDay = world.newYear.reborn && world.sky.light > 0.5 && (world.still || world.cur < 0.5)
+		if (isDay !== wasDay) root.classList.toggle("day", isDay)
+		wasDay = isDay
 		const stop = Math.round(world.cur)
 		const caption = stop < 2 ? stop : stop === 2 ? 1 : stop - 1
 		if (caption !== world.shown) {
@@ -203,6 +216,7 @@ export async function startScene(root: HTMLElement, lifetime: Lifetime) {
 	openRoom().catch(fail)
 
 	const parts = [
+		createNewYear,
 		createMenu,
 		createSearch,
 		createPortal,

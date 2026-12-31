@@ -9,7 +9,6 @@ import { SceneRoot } from "./scene-root"
 import { SiteNav } from "./site-nav"
 import { SiteSearch } from "./site-search"
 import { SkillsSection } from "./skills-section"
-import { SuiteSection } from "./suite-section"
 import { WorkSection } from "./work-section"
 
 import "../landing.css"
@@ -23,7 +22,6 @@ export function LandingPage({ name }: { name: string | null }) {
 			<IntroSection />
 			<main>
 				<WorkSection />
-				<SuiteSection />
 				<ExperienceSection />
 				<PeopleSection />
 				<RulesSection />

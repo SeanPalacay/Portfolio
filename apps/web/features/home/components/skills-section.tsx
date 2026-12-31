@@ -26,7 +26,7 @@ export function SkillsSection() {
 				<h2>What I can do</h2>
 				<Image
 					className="stack"
-					src="/portfolio/stack.svg"
+					src="/portfolio/stack-2.svg"
 					data-still="/portfolio/stack-still.png"
 					width={1200}
 					height={560}
