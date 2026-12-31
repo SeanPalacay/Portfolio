@@ -222,12 +222,16 @@ export function createMusic(world: World) {
 	}
 	// Some browsers allow sound at once on a site someone visits often.
 	if (on) {
-		const probe = new AudioContext()
-		world.onEnd(() => shut(probe))
-		void world.wait(400).then(() => {
+		const listen = async () => {
+			await new Audio(asset("silence.wav")).play()
+			if (world.signal.aborted || !isWaiting()) return
+			const probe = new AudioContext()
+			world.onEnd(() => shut(probe))
+			await world.wait(400)
 			if (probe.state === "running") void begin()
 			shut(probe)
-		})
+		}
+		listen().catch(() => {})
 		world.after(2500, () => {
 			if (isWaiting()) loadAsset(asset("music-room-1.mp3"), world.signal).catch(() => {})
 		})

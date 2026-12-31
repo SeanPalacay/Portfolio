@@ -256,6 +256,13 @@ export function createHologram(world: World) {
 		world.luxFace.talk += ((src ? 1 : 0) - world.luxFace.talk) * 0.12
 		world.luxFace.happy = Math.max(0, world.luxFace.happy - 0.009)
 		const s = world.luxPos.show && world.seen
+		const near = s && innerWidth > 900 && world.cur < 0.5
+		const box = near &&
+			panel.classList.contains("open") && {
+				top: world.stage.getBoundingClientRect().top,
+				h: panel.offsetHeight,
+				w: panel.offsetWidth,
+			}
 		hit.style.visibility = s ? "visible" : "hidden"
 		if (s) {
 			const d = Math.max(56, world.luxPos.r * 2)
@@ -275,16 +282,13 @@ export function createHologram(world: World) {
 			)
 		}
 		panel.classList.toggle("away", tour.isOn() && !inRoom())
-		const near = s && innerWidth > 900 && world.cur < 0.5
 		panel.classList.toggle("near", near)
 		panel.classList.toggle("low", s && innerWidth <= 900 && world.cur < 0.5)
-		if (near) {
-			const r = world.stage.getBoundingClientRect(),
-				h = panel.offsetHeight,
-				w = panel.offsetWidth
+		if (box) {
+			const { top, h, w } = box
 			panel.style.left = `${Math.min(innerWidth - w - 20, world.luxPos.x + world.luxPos.r * 0.9)}px`
-			panel.style.top = `${Math.max(80, Math.min(innerHeight - h - 70, r.top + world.luxPos.y + world.luxPos.r * 0.75))}px`
-		} else panel.style.left = panel.style.top = ""
+			panel.style.top = `${Math.max(80, Math.min(innerHeight - h - 70, top + world.luxPos.y + world.luxPos.r * 0.75))}px`
+		} else if (!near) panel.style.left = panel.style.top = ""
 	}
 	world.frame(follow)
 }

@@ -56,9 +56,10 @@ const svgEl = (n: string, a: Record<string, string | number>) => {
 }
 /** The night sky of the dark bands, and the logo as a constellation. */
 export function createSkies(world: World) {
-	function skies() {
-		world.root.querySelectorAll(".band.night").forEach(sec => {
-			sec.querySelector(".sky")?.remove()
+	let drawing = 0
+	async function skies() {
+		const mine = ++drawing
+		const bands = [...world.root.querySelectorAll(".band.night")].map(sec => {
 			const b = sec.getBoundingClientRect(),
 				w = b.width,
 				h = b.height,
@@ -71,6 +72,11 @@ export function createSkies(world: World) {
 						q.bottom - b.top + 12,
 					]
 				})
+			return { sec, w, h, box }
+		})
+		for (const { sec, w, h, box } of bands) {
+			await world.nextFrame()
+			if (mine !== drawing) return
 			const sky = stars(
 					Math.round(Math.min(170, (w * h) / 8500)),
 					(x, y) => [x * w, y * h],
@@ -92,8 +98,9 @@ export function createSkies(world: World) {
 				c.style.animationDelay = `${-((i * 0.37) % 4)}s`
 				v.append(c)
 			})
+			sec.querySelector(".sky")?.remove()
 			sec.prepend(v)
-		})
+		}
 	}
 	const drawMark = () => {
 		const m = world.root.querySelector(".mark"),
@@ -120,7 +127,7 @@ export function createSkies(world: World) {
 	let cancel = () => {}
 	const sky2 = () => {
 		cancel()
-		cancel = world.after(160, skies)
+		cancel = world.after(160, () => void skies())
 	}
 	let skyW = 0
 	window.addEventListener(
@@ -134,6 +141,6 @@ export function createSkies(world: World) {
 		{ signal: world.signal }
 	)
 	void document.fonts.ready.then(() => {
-		if (!world.signal.aborted) skies()
+		if (!world.signal.aborted) void skies()
 	})
 }

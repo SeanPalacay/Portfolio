@@ -15,7 +15,7 @@ import { asset, clamp, createWorld, ease, LAST_STOP, ROOM, showToggle } from "./
 type Room = { size: () => void; render: (t: number, time: number) => void }
 
 /** Brings the home page to life. Everything it starts stops with `lifetime`. */
-export function startScene(root: HTMLElement, lifetime: Lifetime) {
+export async function startScene(root: HTMLElement, lifetime: Lifetime) {
 	const world = createWorld(root, lifetime)
 	const { signal, stage, bar, zoom } = world
 	let room: Room | null = null
@@ -135,16 +135,17 @@ export function startScene(root: HTMLElement, lifetime: Lifetime) {
 	}
 
 	const openRoom = async () => {
-		const [{ createRoom }, geometry] = await Promise.all([
-			import("./room"),
-			loadGzippedAsset(asset("room-2.bin.gz"), signal),
-		])
+		const geometry = loadGzippedAsset(asset("room-3.bin.gz"), signal)
+		geometry.catch(() => {})
+		const { createRoom } = await import("./room")
+		await world.nextFrame()
 		if (signal.aborted) return
 		const made = createRoom(world, {
 			geometry,
 			drawings,
 			onReady: () => {
 				room = made
+				drawnAt = 0
 				wake()
 				world.after(1200, drawings.prepare)
 			},
@@ -153,15 +154,6 @@ export function startScene(root: HTMLElement, lifetime: Lifetime) {
 	}
 
 	root.classList.toggle("light", world.isLight)
-	createMenu(world)
-	createSearch(world)
-	createSkies(world)
-	createHologram(world)
-	createRecordPlayer(world)
-	createPortal(world)
-	createKeySounds(world)
-	createMusic(world)
-
 	const observer = new IntersectionObserver(([entry]) => {
 		world.seen = entry?.isIntersecting ?? false
 		wake()
@@ -206,4 +198,19 @@ export function startScene(root: HTMLElement, lifetime: Lifetime) {
 
 	applyMotion()
 	openRoom().catch(fail)
+
+	const parts = [
+		createMenu,
+		createSearch,
+		createPortal,
+		createHologram,
+		createRecordPlayer,
+		createKeySounds,
+		createMusic,
+		createSkies,
+	]
+	for (const create of parts) {
+		await world.nextFrame()
+		create(world)
+	}
 }

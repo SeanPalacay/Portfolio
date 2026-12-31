@@ -4,6 +4,7 @@ export type Lifetime = {
 	/** Aborts when the lifetime ends. Pass it to listeners and requests. */
 	signal: AbortSignal
 	frame: (draw: (time: number) => void) => void
+	nextFrame: () => Promise<void>
 	every: (ms: number, tick: () => void) => void
 	/** Run once after `ms`. Returns a function that cancels it. */
 	after: (ms: number, run: () => void) => () => void
@@ -41,16 +42,19 @@ export function createLifetime(): Lifetime {
 
 	onEnd(() => frames.forEach(id => cancelAnimationFrame(id)))
 
+	const frame = (draw: (time: number) => void) => {
+		if (signal.aborted) return
+		const id = requestAnimationFrame(time => {
+			frames.delete(id)
+			draw(time)
+		})
+		frames.add(id)
+	}
+
 	return {
 		signal,
-		frame: draw => {
-			if (signal.aborted) return
-			const id = requestAnimationFrame(time => {
-				frames.delete(id)
-				draw(time)
-			})
-			frames.add(id)
-		},
+		frame,
+		nextFrame: () => new Promise(resolve => frame(() => resolve())),
 		every: (ms, tick) => {
 			assertPositiveDelay(ms)
 			if (signal.aborted) return

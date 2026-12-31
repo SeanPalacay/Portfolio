@@ -10,7 +10,7 @@ function runScene(root: HTMLDivElement) {
 	const lifetime = createLifetime()
 	import("../scene/start-scene")
 		.then(({ startScene }) => {
-			if (!lifetime.signal.aborted) startScene(root, lifetime)
+			if (!lifetime.signal.aborted) return startScene(root, lifetime)
 		})
 		.catch((error: unknown) => {
 			root.querySelector("#stage")?.classList.add("bad")

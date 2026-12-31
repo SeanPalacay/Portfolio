@@ -112,19 +112,22 @@ export function createDrawings(world: World) {
 	const check = (x: number, y: number, k: number, c: Paint, w: number) =>
 		S(`M${x - 14 * k} ${y}L${x - 4 * k} ${y + 10 * k}L${x + 15 * k} ${y - 11 * k}`, c, w)
 	/* decoded away from the main thread, at the size it is shown, so no picture arrives mid-scroll */
+	let loading = 0
 	const pic = (n: string, width?: number) => {
 			const picture: Picture = { bitmap: null }
-			loadBitmap(asset(n), world.signal, width).then(
-				bitmap => {
-					picture.bitmap = bitmap
-					world.onEnd(() => bitmap.close())
-					have = false
-					teamPic = null
-					world.drawn = ""
-					world.zt = -1
-				},
-				() => {}
-			)
+			loading++
+			loadBitmap(asset(n), world.signal, width)
+				.then(
+					bitmap => {
+						picture.bitmap = bitmap
+						world.onEnd(() => bitmap.close())
+					},
+					() => {}
+				)
+				.then(() => {
+					if (--loading === 0) return redraw()
+				})
+				.catch(() => {})
 			return picture
 		},
 		ok = (p: Picture): p is { bitmap: ImageBitmap } => p.bitmap !== null
@@ -1018,23 +1021,23 @@ export function createDrawings(world: World) {
 		).map(([x, y, w]) => ({ x, y, w, k: w / W })),
 		last = holes.length
 	let teamPic: HTMLCanvasElement | null = null
-	void document.fonts.ready.then(() => (teamPic = null))
+	function still(i: number, width: number, depth: number) {
+		const picture = document.createElement("canvas")
+		picture.width = width
+		picture.height = (width * H) / W
+		const o = g
+		g = picture.getContext("2d")!
+		g.scale(width / W, width / W)
+		nest(i, width, depth)
+		g = o
+		return picture
+	}
 	function nest(i: number, size: number, depth: number) {
 		const h = holes[i]!
 		scenes[i]!(() => {
 			const w = size * h.k
 			if (i === 1 && w < 330 && depth < 3) {
-				if (!teamPic) {
-					teamPic = document.createElement("canvas")
-					teamPic.width = 720
-					teamPic.height = 450
-					const o = g
-					g = teamPic.getContext("2d")!
-					g.scale(0.45, 0.45)
-					nest(2, 720, 2)
-					g = o
-				}
-				g.drawImage(teamPic, h.x, h.y, h.w, (h.w * H) / W)
+				g.drawImage((teamPic ??= still(2, 720, 2)), h.x, h.y, h.w, (h.w * H) / W)
 				return
 			}
 			if (w < 3 || depth > 3) {
@@ -1088,18 +1091,10 @@ export function createDrawings(world: World) {
 		nest(i, W * s0 * z, 0)
 	}
 	/* the same first drawing, shown on the 3D monitor */
-	const inner = document.createElement("canvas")
-	inner.width = 800
-	inner.height = 500
-	let have = false
+	let inner: HTMLCanvasElement | null = null
 	function monitor(c: HTMLCanvasElement, amount: number, blink: boolean, ms = 0) {
 		clock = ms
-		if (!have) {
-			g = inner.getContext("2d")!
-			g.setTransform(0.5, 0, 0, 0.5, 0, 0)
-			nest(1, 800, 1)
-			have = true
-		}
+		const view = (inner ??= still(1, 800, 1))
 		g = c.getContext("2d")!
 		g.setTransform(1, 0, 0, 1, 0, 0)
 		R(0, 0, c.width, c.height, "#0a0a0a")
@@ -1107,7 +1102,7 @@ export function createDrawings(world: World) {
 		g.translate(56, 0)
 		typed = amount
 		caret = blink
-		screen(() => g.drawImage(inner, 600, 324, 400, 250))
+		screen(() => g.drawImage(view, 600, 324, 400, 250))
 	}
 	/** Load the wall photos and draw every scene once, unseen, so the first scroll finds them ready. */
 	const prepare = () => {
@@ -1118,5 +1113,19 @@ export function createDrawings(world: World) {
 			})
 		}
 	}
-	return { paint, monitor, prepare }
+	let markReady = () => {}
+	const ready = new Promise<void>(resolve => (markReady = resolve))
+	const redraw = async () => {
+		await document.fonts.ready
+		await world.nextFrame()
+		still(3, 320, 3)
+		await world.nextFrame()
+		teamPic = still(2, 720, 2)
+		await world.nextFrame()
+		inner = still(1, 800, 1)
+		world.drawn = ""
+		world.zt = -1
+		markReady()
+	}
+	return { paint, monitor, prepare, ready }
 }

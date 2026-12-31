@@ -3,7 +3,7 @@ export const EARTH_VERTEX =
 export const EARTH_FRAGMENT = `precision highp float;varying vec2 q;uniform sampler2D map;uniform vec3 A,B;uniform vec2 C,X;uniform float tm,E,pu,on,lod;uniform mat3 ra,rb;
 float h(vec3 p){p=fract(p*.3183+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float ns(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float tx(vec2 u,float k){return textureLod(map,vec2(u.x,1.-(clamp(1.-u.y,.002,.998)+k)/3.),lod).r;}
+float tx(vec2 u,float k){return textureLod(map,vec2(u.x,(clamp(1.-u.y,.002,.998)+k)/3.),lod).r;}
 vec4 globe(vec2 p,vec3 c,mat3 r,vec2 to){vec2 d=(p-c.xy)/c.z;float l=length(d);if(l>1.6)return vec4(0.);
  vec3 S=normalize(vec3(-.62,.5,.42));vec2 e=d/max(l,1e-4);
  float hot=max(dot(e,to),0.),ha=exp(-max(l-1.,0.)*26.)*(.16+.4*max(dot(e,S.xy),0.)+E*.75*pow(hot,5.));

@@ -1,5 +1,8 @@
 import * as T from "three"
 
+import { loadBitmap } from "@/core/lib/static-asset"
+import { env } from "@/env"
+
 import { HELMET_AT, makeDoomCostume } from "./doom-costume"
 import { type createDrawings } from "./drawings"
 import { DUST_FRAGMENT, DUST_VERTEX, EARTH_FRAGMENT, EARTH_VERTEX } from "./earth-shaders"
@@ -8,13 +11,38 @@ import { asset, clamp, ease, isDoomed, isFestive, mix, ROOM, type World } from "
 
 const BACKGROUND = 0x070707
 
-/** Where each mesh sits in room-2.bin: byte offset and length, for indices and for vertices. */
+/** Meshes in room-3.bin: indices count back from the newest vertex, vertices hold steps, both in byte planes. */
 const MESHES = {
-	ground: { i: [0, 6], v: [24, 20] },
-	shell: { i: [64, 42534], v: [170200, 77045] },
-	desk: { i: [324292, 74232], v: [621220, 115650] },
-	soft: { i: [852520, 512481], v: [2902444, 490960] },
+	ground: { start: 0, indices: 6, vertices: 4, file: "ground.jpg" },
+	shell: { start: 58, indices: 42534, vertices: 15409, file: "shell" },
+	desk: { start: 281750, indices: 74232, vertices: 23130, file: "desk" },
+	soft: { start: 735746, indices: 512481, vertices: 98192, file: "soft" },
 } as const
+
+function unpack(
+	bytes: Uint8Array,
+	{ start, indices, vertices }: (typeof MESHES)[keyof typeof MESHES]
+) {
+	const index = new Uint32Array(indices)
+	let newest = 0
+	for (let i = 0; i < indices; i++) {
+		const at = start + i
+		const back = bytes[at]! | (bytes[at + indices]! << 8) | (bytes[at + indices * 2]! << 16)
+		index[i] = newest - back
+		if (back === 0) newest++
+	}
+	const values = new Uint16Array(vertices * 5)
+	for (let k = 0; k < 5; k++) {
+		const from = start + indices * 3 + k * vertices * 2
+		let value = 0
+		for (let i = 0; i < vertices; i++) {
+			const step = bytes[from + i]! | (bytes[from + vertices + i]! << 8)
+			value += (step >> 1) ^ -(step & 1)
+			values[i * 5 + k] = value
+		}
+	}
+	return { index, values }
+}
 
 type Spark = { x: number; y: number; vx: number; vy: number; l: number; d: number; s: number }
 type Rocket = {
@@ -39,7 +67,7 @@ type Floating = {
 }
 
 type RoomOptions = {
-	geometry: ArrayBuffer
+	geometry: Promise<ArrayBuffer>
 	drawings: ReturnType<typeof createDrawings>
 	onReady: () => void
 	onFail: () => void
@@ -48,7 +76,6 @@ type RoomOptions = {
 /** The 3D room, and the seasonal decorations in it. */
 export function createRoom(world: World, { geometry, drawings, onReady, onFail }: RoomOptions) {
 	let tickRoom = (_time: number, _t: number) => {}
-	let GROUND: T.BufferGeometry | null = null
 	const sc = document.createElement("canvas")
 	sc.width = 1712
 	sc.height = 1000
@@ -71,6 +98,7 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 		antialias: !world.isLight,
 		powerPreference: "high-performance",
 	})
+	gl.debug.checkShaderErrors = env.NODE_ENV !== "production"
 	gl.setClearColor(BACKGROUND)
 	gl.setPixelRatio(world.isLight ? 0.6 : Math.min(devicePixelRatio || 1, 2))
 	gl.toneMapping = T.NoToneMapping
@@ -88,18 +116,40 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 	const step = () => {
 		got++
 		world.bar.style.transform = `scaleX(${got / names.length})`
-		if (got === names.length) {
-			size()
-			if (!world.still) world.bar.style.transform = "scaleX(0)"
-			const show = () => {
-				world.canvas.classList.add("up")
-				onReady()
-			}
-			if (world.isLight) warmUp(show)
-			else show()
-		}
+		if (got === names.length) open().catch(onFail)
 	}
-	/** Drawn by the processor, the whole first frame would block the page, so its parts go one by one. */
+	let decorated = Promise.resolve()
+	const decorate = async () => {
+		await world.nextFrame()
+		addCostume()
+		const maps = new Set<T.Texture>()
+		scene.traverse(o => {
+			const { map } = ((o as T.Mesh).material ?? {}) as T.MeshBasicMaterial
+			if (map) maps.add(map)
+		})
+		await world.nextFrame()
+		if (!world.isLight) await gl.compileAsync(scene, cam)
+		for (const map of maps) await upload(map)
+		await drawings.ready
+		await world.nextFrame()
+		drawScreen(0, performance.now())
+		st.needsUpdate = true
+		await upload(st)
+	}
+	const open = async () => {
+		size()
+		if (!world.still) world.bar.style.transform = "scaleX(0)"
+		await decorated
+		await world.nextFrame()
+		if (!world.isLight) await gl.compileAsync(scene, cam)
+		await world.nextFrame()
+		const show = () => {
+			world.canvas.classList.add("up")
+			onReady()
+		}
+		warmUp(show)
+	}
+	/** The whole first frame at once would block the page, so its parts go one by one. */
 	const warmUp = (done: () => void) => {
 		const parts = scene.children.filter(o => o.visible)
 		parts.forEach(o => (o.visible = false))
@@ -121,10 +171,13 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 		const next = () => {
 			if (index >= parts.length) {
 				parts.forEach(o => (o.visible = true))
-				done()
+				world.frame(time => {
+					render(0, time)
+					whenDrawn(done)
+				})
 				return
 			}
-			const batch = parts.slice(index, index + 6)
+			const batch = parts.slice(index, index + (world.isLight ? 6 : 18))
 			index += batch.length
 			batch.forEach(o => (o.visible = true))
 			gl.render(scene, cam)
@@ -137,48 +190,51 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 			whenDrawn(next)
 		})
 	}
-	const load = (u: string, f: (t: T.Texture) => void) =>
-		new T.TextureLoader().load(
-			u,
-			t => {
-				if (world.signal.aborted) return t.dispose()
-				t.colorSpace = T.SRGBColorSpace
-				t.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy())
-				if (world.isLight) {
-					t.anisotropy = 1
-					t.generateMipmaps = false
-					t.minFilter = T.LinearFilter
-				}
-				f(t)
-				step()
-			},
-			undefined,
-			onFail
-		)
-	for (const n of names) {
-		const { i: indices, v: vertices } = MESHES[n],
-			v = new Uint16Array(geometry, ...vertices),
-			ix = new Uint32Array(geometry, ...indices),
-			c = v.length / 5,
+	const upload = async (t: T.Texture) => {
+		await world.nextFrame()
+		gl.initTexture(t)
+	}
+	const loadMap = async (name: string) => {
+		const image = await loadBitmap(asset(name), world.signal)
+		world.onEnd(() => image.close())
+		const t = new T.Texture(image)
+		t.flipY = false
+		t.needsUpdate = true
+		t.colorSpace = T.SRGBColorSpace
+		t.anisotropy = Math.min(8, gl.capabilities.getMaxAnisotropy())
+		if (world.isLight) {
+			t.anisotropy = 1
+			t.generateMipmaps = false
+			t.minFilter = T.LinearFilter
+		}
+		await upload(t)
+		return t
+	}
+	const loadMesh = async (n: (typeof names)[number]) => {
+		const mesh = MESHES[n]
+		const map = loadMap(n === "ground" ? mesh.file : `${mesh.file}${small ? "-s" : ""}.webp`)
+		const [t, buffer] = await Promise.all([map, geometry])
+		await world.nextFrame()
+		const { index, values: v } = unpack(new Uint8Array(buffer), mesh),
+			c = mesh.vertices,
 			p = new Float32Array(c * 3),
 			uv = new Float32Array(c * 2)
 		for (let i = 0; i < c; i++) {
 			for (let k = 0; k < 3; k++)
 				p[i * 3 + k] = n === "ground" ? v[i * 5 + k]! / 1000 - 12 : (v[i * 5 + k]! - 12000) / 2000
 			uv[i * 2] = v[i * 5 + 3]! / 65535
-			uv[i * 2 + 1] = v[i * 5 + 4]! / 65535
+			uv[i * 2 + 1] = 1 - v[i * 5 + 4]! / 65535
 		}
 		const g = new T.BufferGeometry()
-		if (n === "ground") GROUND = g
 		g.setAttribute("position", new T.BufferAttribute(p, 3))
 		g.setAttribute("uv", new T.BufferAttribute(uv, 2))
-		g.setIndex(new T.BufferAttribute(ix, 1))
-		load(asset(`${n}${small && n !== "ground" ? "-s" : ""}.jpg`), t => {
-			const M = new T.Mesh(g, new T.MeshBasicMaterial({ map: t, side: T.DoubleSide }))
-			if (n === "ground") M.renderOrder = -10
-			scene.add(M)
-		})
+		g.setIndex(new T.BufferAttribute(index, 1))
+		const M = new T.Mesh(g, new T.MeshBasicMaterial({ map: t, side: T.DoubleSide }))
+		if (n === "ground") M.renderOrder = -10
+		scene.add(M)
+		step()
 	}
+	for (const n of names) loadMesh(n).catch(onFail)
 	const quad = (
 		a: [number, number, number],
 		b: [number, number, number],
@@ -866,9 +922,6 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 		sheet.renderOrder = -6
 		sheet.visible = false
 		scene.add(sheet)
-		scene.children.forEach(o => {
-			if (o instanceof T.Mesh && o.geometry === GROUND) o.renderOrder = -10
-		})
 		/* broken pieces drifting out of the gap */
 		const DN = small ? 90 : 170,
 			ds = new Float32Array(DN * 4),
@@ -899,18 +952,24 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 		let born = 0,
 			nextP = 5,
 			fade = 0
-		const im = new Image()
-		im.onload = () => {
-			if (world.signal.aborted) return
+		const showEarth = async () => {
+			await world.nextFrame()
+			await decorated
+			const im = await loadBitmap(asset("earth.webp"), world.signal)
+			world.onEnd(() => im.close())
 			const t = new T.Texture(im)
+			t.flipY = false
 			t.minFilter = T.LinearMipmapLinearFilter
 			t.wrapS = T.RepeatWrapping
 			t.anisotropy = 4
 			t.needsUpdate = true
+			await world.nextFrame()
+			gl.initTexture(t)
 			U.map.value = t
 			sheet.visible = dust.visible = true
 			world.zt = -1
 			/* the same Earth, seen from the window */
+			await world.nextFrame()
 			const G = 460,
 				[, mq] = canvas(1024, 1024)
 			mq.drawImage(im, 0, 0, im.width, (im.height / 3) * 2, 0, 0, 1024, 1024)
@@ -920,7 +979,8 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 				D = od.data,
 				la = (8 * Math.PI) / 180,
 				lo = (118 * Math.PI) / 180
-			for (let y = 0; y < G; y++)
+			for (let y = 0; y < G; y++) {
+				if (y % 40 === 0) await world.nextFrame()
 				for (let x = 0; x < G; x++) {
 					const a = ((x + 0.5) / G) * 2 - 1,
 						b = 1 - ((y + 0.5) / G) * 2,
@@ -941,10 +1001,11 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 					D[o] = D[o + 1] = D[o + 2] = Math.min(255, c * 235)
 					D[o + 3] = 255 * Math.min(1, ((1 - Math.sqrt(l)) * G) / 2.5)
 				}
+			}
 			gq.putImageData(od, 0, 0)
 			globePic = gc
 		}
-		if (!world.isLight) im.src = asset("earth.webp")
+		if (!world.isLight) showEarth().catch(() => {})
 		inc = (dt, time, t) => {
 			if (!U.map.value) return
 			const s = time / 1000
@@ -1146,9 +1207,11 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 		vg.restore()
 		vg.globalAlpha = 1
 	}
-	scene.add(makeDoomCostume(matcap("#484848", "#949494", "#f6f6f6"), onyx))
-	shade(1.52, 0.9, 0.82, 0.76, 0.8, 0.634)
-	shade(HELMET_AT.x, HELMET_AT.y, 0.24, 0.2, 0.85, HELMET_AT.seat + 0.012)
+	const addCostume = () => {
+		scene.add(makeDoomCostume(matcap("#484848", "#949494", "#f6f6f6"), onyx))
+		shade(1.52, 0.9, 0.82, 0.76, 0.8, 0.634)
+		shade(HELMET_AT.x, HELMET_AT.y, 0.24, 0.2, 0.85, HELMET_AT.seat + 0.012)
+	}
 	let skip = 0
 	const party = (dt: number, time: number, t: number) => {
 		const move = !world.still
@@ -1605,6 +1668,8 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 			world.zt = -1
 		}
 	}
+	decorated = decorate()
+	decorated.catch(onFail)
 	const render = (t: number, time: number) => {
 		const i = Math.min(ROOM - 1, Math.floor(t)),
 			f = t - i,

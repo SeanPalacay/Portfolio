@@ -42,7 +42,9 @@ export function createKeySounds(world: World) {
 	const label = () =>
 		btns.forEach(b => showToggle(b, on, on ? "Turn key sounds off" : "Turn key sounds on"))
 	label()
-	loadAsset(asset("keys-1.wav"), world.signal)
+	world
+		.wait(2500)
+		.then(() => loadAsset(asset("keys-1.wav"), world.signal))
 		.then(b => new OfflineAudioContext(1, 1, 44100).decodeAudioData(b))
 		.then(
 			b => void (buf = b),
