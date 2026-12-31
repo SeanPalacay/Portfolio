@@ -140,7 +140,7 @@ export async function startScene(root: HTMLElement, lifetime: Lifetime) {
 		const { createRoom } = await import("./room")
 		await world.nextFrame()
 		if (signal.aborted) return
-		const made = createRoom(world, {
+		const made = await createRoom(world, {
 			geometry,
 			drawings,
 			onReady: () => {
