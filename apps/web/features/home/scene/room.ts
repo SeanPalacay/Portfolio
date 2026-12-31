@@ -148,7 +148,7 @@ export async function createRoom(
 	const decorated = new Promise<void>(resolve => (markDecorated = resolve))
 	const decorate = async () => {
 		await world.nextFrame()
-		addCostume()
+		await addCostume()
 		const maps = new Set<T.Texture>()
 		scene.traverse(o => {
 			const { map } = ((o as T.Mesh).material ?? {}) as T.MeshBasicMaterial
@@ -558,6 +558,7 @@ export async function createRoom(
 		depthWrite: false,
 	})
 	quad([0.9, 2.2, 0.045], [3.7, 2.2, 0.045], [3.7, 4.7, 0.045], [0.9, 4.7, 0.045], pool)
+	await world.nextFrame()
 	/* chrome look for balloons and fruit, no lamps needed */
 	const matcap = (lo: string, mid: string, hi: string) => {
 		const [c, q] = canvas(256, 256),
@@ -759,6 +760,7 @@ export async function createRoom(
 		scene.add(s)
 		return { s, i }
 	})
+	await world.nextFrame()
 	/* record, fan and coffee */
 	const [rc, rg] = canvas(256, 256)
 	rg.translate(128, 128)
@@ -1130,6 +1132,7 @@ export async function createRoom(
 			clockUp()
 		}
 	}
+	await world.nextFrame()
 	/* debris falling over the city */
 	const fall = (dt: number) => {
 		nextFire -= dt
@@ -1241,8 +1244,8 @@ export async function createRoom(
 		vg.restore()
 		vg.globalAlpha = 1
 	}
-	const addCostume = () => {
-		scene.add(makeDoomCostume(matcap("#484848", "#949494", "#f6f6f6"), onyx))
+	const addCostume = async () => {
+		scene.add(await makeDoomCostume(matcap("#484848", "#949494", "#f6f6f6"), onyx, world.nextFrame))
 		shade(1.52, 0.9, 0.82, 0.76, 0.8, 0.634)
 		shade(HELMET_AT.x, HELMET_AT.y, 0.24, 0.2, 0.85, HELMET_AT.seat + 0.012)
 	}

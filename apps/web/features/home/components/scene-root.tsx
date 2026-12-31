@@ -13,7 +13,7 @@ function runScene(root: HTMLDivElement) {
 			if (!lifetime.signal.aborted) return startScene(root, lifetime)
 		})
 		.catch((error: unknown) => {
-			root.querySelector("#stage")?.classList.add("bad")
+			root.classList.add("bad")
 			logger.error("The home page scene did not start", error)
 		})
 	return lifetime.end

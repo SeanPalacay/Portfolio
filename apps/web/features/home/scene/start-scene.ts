@@ -130,7 +130,7 @@ export async function startScene(root: HTMLElement, lifetime: Lifetime) {
 
 	const fail = () => {
 		if (signal.aborted) return
-		stage.classList.add("bad")
+		root.classList.add("bad")
 		bar.style.transform = "scaleX(0)"
 	}
 
