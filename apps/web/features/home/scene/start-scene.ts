@@ -36,6 +36,7 @@ export async function startScene(root: HTMLElement, lifetime: Lifetime) {
 		return stop >= LAST_STOP ? LAST_STOP : stop + ease(clamp((x - stop - 0.1) / 0.86))
 	}
 
+	await world.nextFrame()
 	const drawings = createDrawings(world)
 
 	const showDrawings = (time: number) => {
