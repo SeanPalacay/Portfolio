@@ -228,7 +228,11 @@ export async function createRoom(
 		gl.initTexture(t)
 	}
 	const loadMap = async (name: string) => {
-		const image = await loadBitmap(asset(name), world.signal)
+		const image = await loadBitmap(
+			asset(name),
+			world.signal,
+			world.isLight && name !== "ground.jpg" ? 1024 : undefined
+		)
 		world.onEnd(() => image.close())
 		const t = new T.Texture(image)
 		t.flipY = false
