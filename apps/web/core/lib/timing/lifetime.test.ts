@@ -23,6 +23,18 @@ describe("createLifetime", () => {
 		expect(waited).toHaveBeenCalledOnce()
 	})
 
+	it("gives each waiting step a frame of its own, in order", async () => {
+		const life = createLifetime()
+		const steps: string[] = []
+		void life.nextFrame().then(() => steps.push("first"))
+		void life.nextFrame().then(() => steps.push("second"))
+		await vi.advanceTimersToNextTimerAsync()
+		expect(steps).toEqual(["first"])
+		await vi.advanceTimersToNextTimerAsync()
+		expect(steps).toEqual(["first", "second"])
+		life.end()
+	})
+
 	it("stops everything at the end, including a frame that requests the next one", async () => {
 		const life = createLifetime()
 		const calls = vi.fn()

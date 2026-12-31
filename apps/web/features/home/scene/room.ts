@@ -156,7 +156,10 @@ export async function createRoom(
 		})
 		await world.nextFrame()
 		if (!world.isLight) await gl.compileAsync(scene, cam)
-		for (const map of maps) await upload(map)
+		const isSmall = ({ image }: T.Texture) => (image as HTMLCanvasElement).width <= 512
+		await world.nextFrame()
+		for (const map of maps) if (isSmall(map)) gl.initTexture(map)
+		for (const map of maps) if (!isSmall(map)) await upload(map)
 		await drawings.ready
 		await world.nextFrame()
 		drawnAt = performance.now()
@@ -219,12 +222,10 @@ export async function createRoom(
 			whenDrawn(next)
 		})
 	}
-	let uploads = Promise.resolve()
-	const upload = (t: T.Texture) =>
-		(uploads = uploads.then(async () => {
-			await world.nextFrame()
-			gl.initTexture(t)
-		}))
+	const upload = async (t: T.Texture) => {
+		await world.nextFrame()
+		gl.initTexture(t)
+	}
 	const loadMap = async (name: string) => {
 		const image = await loadBitmap(asset(name), world.signal)
 		world.onEnd(() => image.close())
@@ -1514,7 +1515,6 @@ export async function createRoom(
 			q.arc(Math.cos(a) * r, Math.sin(a) * r, 1.8, 0, 7)
 			q.fill()
 		}
-		/* face */
 		ex +=
 			((world.still ? 0 : world.luxFace.on ? world.mx * 15 : world.luxFace.look || 0) - ex) *
 			(world.luxFace.on ? 0.12 : 0.3)

@@ -63,12 +63,7 @@ export default function RootLayout({
 				<SerwistRegistrationProvider>
 					<AuthProvider>
 						<QueryProvider>
-							<ThemeProvider
-								attribute="class"
-								defaultTheme="system"
-								enableSystem
-								disableTransitionOnChange
-							>
+							<ThemeProvider attribute="class" defaultTheme="system" enableSystem>
 								<BreakpointIndicator />
 								{children}
 								<NetworkStatusIndicator />

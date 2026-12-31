@@ -4,6 +4,7 @@ export type Lifetime = {
 	/** Aborts when the lifetime ends. Pass it to listeners and requests. */
 	signal: AbortSignal
 	frame: (draw: (time: number) => void) => void
+	/** Resolves in a frame of its own: callers wait in line, so heavy steps never share one. */
 	nextFrame: () => Promise<void>
 	every: (ms: number, tick: () => void) => void
 	/** Run once after `ms`. Returns a function that cancels it. */
@@ -51,10 +52,12 @@ export function createLifetime(): Lifetime {
 		frames.add(id)
 	}
 
+	let turn = Promise.resolve()
+
 	return {
 		signal,
 		frame,
-		nextFrame: () => new Promise(resolve => frame(() => resolve())),
+		nextFrame: () => (turn = turn.then(() => new Promise(resolve => frame(() => resolve())))),
 		every: (ms, tick) => {
 			assertPositiveDelay(ms)
 			if (signal.aborted) return
