@@ -42,8 +42,8 @@ function keepAwake() {
  * component is mounted.
  *
  * On a page that has just loaded, one scene is built per frame, so a slow
- * device can still scroll and answer in between. When a condition or a class of
- * the root changes, they are all reverted and rebuilt before paint. With reduced
+ * device can still scroll and answer in between. When a condition or
+ * `stillClass` changes, they are all reverted and rebuilt before paint. With reduced
  * motion, or `stillClass` on the root, the page keeps its static state.
  */
 export function useScenes(
@@ -80,12 +80,13 @@ export function useScenes(
 			observer.observe(root)
 		}
 
+		const isStill = () => !!stillClass && root.classList.contains(stillClass)
 		let isArriving = true
 		const start = () => {
 			const media = gsap.matchMedia()
 			media.add(CONDITIONS, context => {
 				const { isMoving, isWide, hasPointer } = context.conditions as Record<string, boolean>
-				if (!isMoving || (stillClass && root.classList.contains(stillClass))) {
+				if (!isMoving || isStill()) {
 					isArriving = true
 					return
 				}
@@ -120,10 +121,10 @@ export function useScenes(
 		}
 
 		let media = start()
-		let { className } = root
+		let wasStill = isStill()
 		const classes = new MutationObserver(() => {
-			if (root.className === className) return
-			className = root.className
+			if (isStill() === wasStill) return
+			wasStill = !wasStill
 			media.revert()
 			media = start()
 		})

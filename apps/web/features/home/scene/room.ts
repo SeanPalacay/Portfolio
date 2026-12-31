@@ -19,10 +19,9 @@ const MESHES = {
 	soft: { start: 735746, indices: 512481, vertices: 98192, file: "soft" },
 } as const
 
-function unpack(
-	bytes: Uint8Array,
-	{ start, indices, vertices }: (typeof MESHES)[keyof typeof MESHES]
-) {
+type Packed = (typeof MESHES)[keyof typeof MESHES]
+
+function unpackIndex(bytes: Uint8Array, { start, indices }: Packed) {
 	const index = new Uint32Array(indices)
 	let newest = 0
 	for (let i = 0; i < indices; i++) {
@@ -31,17 +30,19 @@ function unpack(
 		index[i] = newest - back
 		if (back === 0) newest++
 	}
-	const values = new Uint16Array(vertices * 5)
-	for (let k = 0; k < 5; k++) {
-		const from = start + indices * 3 + k * vertices * 2
-		let value = 0
-		for (let i = 0; i < vertices; i++) {
-			const step = bytes[from + i]! | (bytes[from + vertices + i]! << 8)
-			value += (step >> 1) ^ -(step & 1)
-			values[i * 5 + k] = value
-		}
+	return index
+}
+
+function unpackValues(bytes: Uint8Array, { start, indices, vertices }: Packed, k: number) {
+	const values = new Uint16Array(vertices)
+	const from = start + indices * 3 + k * vertices * 2
+	let value = 0
+	for (let i = 0; i < vertices; i++) {
+		const step = bytes[from + i]! | (bytes[from + vertices + i]! << 8)
+		value += (step >> 1) ^ -(step & 1)
+		values[i] = value
 	}
-	return { index, values }
+	return values
 }
 
 type Spark = { x: number; y: number; vx: number; vy: number; l: number; d: number; s: number }
@@ -70,15 +71,19 @@ type RoomOptions = {
 	geometry: Promise<ArrayBuffer>
 	drawings: ReturnType<typeof createDrawings>
 	onReady: () => void
-	onFail: () => void
+	onFail: (error: unknown) => void
 }
 
 /** The 3D room, and the seasonal decorations in it. */
-export function createRoom(world: World, { geometry, drawings, onReady, onFail }: RoomOptions) {
+export async function createRoom(
+	world: World,
+	{ geometry, drawings, onReady, onFail }: RoomOptions
+) {
 	let tickRoom = (_time: number, _t: number) => {}
 	const sc = document.createElement("canvas")
-	sc.width = 1712
-	sc.height = 1000
+	const sharpness = world.isLight ? 0.5 : 1
+	sc.width = 1712 * sharpness
+	sc.height = 1000 * sharpness
 	function drawScreen(t: number, time: number) {
 		const full = world.still || t > 1.05,
 			a = full ? 1 : 0.3 + 0.7 * ((time / 26000) % 1),
@@ -105,6 +110,27 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 	const scene = new T.Scene(),
 		cam = new T.PerspectiveCamera(20, 1, 0.05, 80)
 	cam.up.set(0, 0, 1)
+	world.onEnd(() => {
+		scene.traverse(o => {
+			if (
+				!(
+					o instanceof T.Mesh ||
+					o instanceof T.Points ||
+					o instanceof T.Line ||
+					o instanceof T.Sprite
+				)
+			)
+				return
+			const { geometry: shape, material } = o as {
+				geometry: T.BufferGeometry
+				material: T.MeshBasicMaterial
+			}
+			shape.dispose()
+			;(material.map as T.Texture | null | undefined)?.dispose()
+			material.dispose()
+		})
+		gl.dispose()
+	})
 	const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z),
 		small =
 			world.isLight ||
@@ -118,10 +144,12 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 		world.bar.style.transform = `scaleX(${got / names.length})`
 		if (got === names.length) open().catch(onFail)
 	}
-	let decorated = Promise.resolve()
+	let drawnAt = 0
+	let markDecorated = () => {}
+	const decorated = new Promise<void>(resolve => (markDecorated = resolve))
 	const decorate = async () => {
 		await world.nextFrame()
-		addCostume()
+		await addCostume()
 		const maps = new Set<T.Texture>()
 		scene.traverse(o => {
 			const { map } = ((o as T.Mesh).material ?? {}) as T.MeshBasicMaterial
@@ -129,17 +157,22 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 		})
 		await world.nextFrame()
 		if (!world.isLight) await gl.compileAsync(scene, cam)
-		for (const map of maps) await upload(map)
+		const isSmall = ({ image }: T.Texture) => (image as HTMLCanvasElement).width <= 512
+		await world.nextFrame()
+		for (const map of maps) if (isSmall(map)) gl.initTexture(map)
+		for (const map of maps) if (!isSmall(map)) await upload(map)
 		await drawings.ready
 		await world.nextFrame()
-		drawScreen(0, performance.now())
+		drawnAt = performance.now()
+		drawScreen(0, drawnAt)
 		st.needsUpdate = true
 		await upload(st)
+		markDecorated()
 	}
 	const open = async () => {
+		await decorated
 		size()
 		if (!world.still) world.bar.style.transform = "scaleX(0)"
-		await decorated
 		await world.nextFrame()
 		if (!world.isLight) await gl.compileAsync(scene, cam)
 		await world.nextFrame()
@@ -171,8 +204,8 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 		const next = () => {
 			if (index >= parts.length) {
 				parts.forEach(o => (o.visible = true))
-				world.frame(time => {
-					render(0, time)
+				world.frame(() => {
+					render(0, drawnAt)
 					whenDrawn(done)
 				})
 				return
@@ -185,8 +218,8 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 			whenDrawn(next)
 		}
 		// Points the camera at the room, or every part would be culled.
-		world.frame(time => {
-			render(0, time)
+		world.frame(() => {
+			render(0, drawnAt)
 			whenDrawn(next)
 		})
 	}
@@ -195,7 +228,11 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 		gl.initTexture(t)
 	}
 	const loadMap = async (name: string) => {
-		const image = await loadBitmap(asset(name), world.signal)
+		const image = await loadBitmap(
+			asset(name),
+			world.signal,
+			world.isLight && name !== "ground.jpg" ? 1024 : undefined
+		)
 		world.onEnd(() => image.close())
 		const t = new T.Texture(image)
 		t.flipY = false
@@ -215,15 +252,23 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 		const map = loadMap(n === "ground" ? mesh.file : `${mesh.file}${small ? "-s" : ""}.webp`)
 		const [t, buffer] = await Promise.all([map, geometry])
 		await world.nextFrame()
-		const { index, values: v } = unpack(new Uint8Array(buffer), mesh),
+		const bytes = new Uint8Array(buffer),
+			index = unpackIndex(bytes, mesh),
 			c = mesh.vertices,
 			p = new Float32Array(c * 3),
 			uv = new Float32Array(c * 2)
+		await world.nextFrame()
+		for (let k = 0; k < 3; k++) {
+			const v = unpackValues(bytes, mesh, k)
+			for (let i = 0; i < c; i++)
+				p[i * 3 + k] = n === "ground" ? v[i]! / 1000 - 12 : (v[i]! - 12000) / 2000
+		}
+		await world.nextFrame()
+		const across = unpackValues(bytes, mesh, 3),
+			down = unpackValues(bytes, mesh, 4)
 		for (let i = 0; i < c; i++) {
-			for (let k = 0; k < 3; k++)
-				p[i * 3 + k] = n === "ground" ? v[i * 5 + k]! / 1000 - 12 : (v[i * 5 + k]! - 12000) / 2000
-			uv[i * 2] = v[i * 5 + 3]! / 65535
-			uv[i * 2 + 1] = 1 - v[i * 5 + 4]! / 65535
+			uv[i * 2] = across[i]! / 65535
+			uv[i * 2 + 1] = 1 - down[i]! / 65535
 		}
 		const g = new T.BufferGeometry()
 		g.setAttribute("position", new T.BufferAttribute(p, 3))
@@ -354,6 +399,7 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 			const s = Math.sin(n * 91.7 + 4.1) * 43758.5453
 			return s - Math.floor(s)
 		}
+	await world.nextFrame()
 	/* window: a city by the bay */
 	const VW = 776,
 		VH = 596,
@@ -526,6 +572,7 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 		depthWrite: false,
 	})
 	quad([0.9, 2.2, 0.045], [3.7, 2.2, 0.045], [3.7, 4.7, 0.045], [0.9, 4.7, 0.045], pool)
+	await world.nextFrame()
 	/* chrome look for balloons and fruit, no lamps needed */
 	const matcap = (lo: string, mid: string, hi: string) => {
 		const [c, q] = canvas(256, 256),
@@ -593,7 +640,8 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 		row.position.set(2.42, 0.62, 0.1)
 		row.rotation.z = 0.12
 		scene.add(row)
-		;[...year].forEach((n, i) => {
+		for (const [i, n] of [...year].entries()) {
+			await world.nextFrame()
 			const [p, closed] = D[n]!,
 				pts = []
 			for (let k = 0; k < p.length; k += 2) pts.push(V(p[k], 0, p[k + 1]))
@@ -607,7 +655,8 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 					mesh(new T.SphereGeometry(0.078, 20, 14), foil, e!.toArray(), g)
 			lift.push({ o: g, z: 0, a: 0.012, s: 1.1, p: i * 0.9, r: 0.03 })
 			shade(2.62 + i * 0.595, 0.64 + i * 0.072, 0.36, 0.2, 0.75)
-		})
+		}
+		await world.nextFrame()
 		const knot = V(4.62, 3.75, 0.05)
 		mesh(new T.CylinderGeometry(0.07, 0.08, 0.07, 24).rotateX(Math.PI / 2), onyx, [
 			knot.x,
@@ -643,6 +692,7 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 			scene.add(line)
 			lift.push({ o: g, z, a: 0.035, s: 0.7, p: i * 1.7, r: 0.05, line, q: q * 1.2 })
 		})
+		await world.nextFrame()
 		/* twelve round fruits for the new year */
 		mesh(
 			new T.LatheGeometry(
@@ -684,6 +734,7 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 			])
 		)
 	}
+	await world.nextFrame()
 	/* string lights */
 	const bulbs: T.Vector3[] = [],
 		wire: T.Vector3[] = []
@@ -726,6 +777,7 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 		scene.add(s)
 		return { s, i }
 	})
+	await world.nextFrame()
 	/* record, fan and coffee */
 	const [rc, rg] = canvas(256, 256)
 	rg.translate(128, 128)
@@ -870,6 +922,7 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 		],
 		right = V(),
 		up = V()
+	await world.nextFrame()
 	/* ---- a wink at the season's big film: another Earth in the sky. Original drawing from public NASA maps. Ends on its own on 1 March 2027 ---- */
 	let inc = (_dt: number, _time: number, _t: number) => {},
 		pulse = 0,
@@ -1096,6 +1149,7 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 			clockUp()
 		}
 	}
+	await world.nextFrame()
 	/* debris falling over the city */
 	const fall = (dt: number) => {
 		nextFire -= dt
@@ -1207,8 +1261,8 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 		vg.restore()
 		vg.globalAlpha = 1
 	}
-	const addCostume = () => {
-		scene.add(makeDoomCostume(matcap("#484848", "#949494", "#f6f6f6"), onyx))
+	const addCostume = async () => {
+		scene.add(await makeDoomCostume(matcap("#484848", "#949494", "#f6f6f6"), onyx, world.nextFrame))
 		shade(1.52, 0.9, 0.82, 0.76, 0.8, 0.634)
 		shade(HELMET_AT.x, HELMET_AT.y, 0.24, 0.2, 0.85, HELMET_AT.seat + 0.012)
 	}
@@ -1332,6 +1386,7 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 	}
 	bg.globalAlpha = 1
 	for (let i = 0; i < 150 && (fest || doom); i++) (doom ? fall : fire)(0.02)
+	await world.nextFrame()
 	/* Lux: a glowing ring with two eyes, floating over the coffee table, then beside the screen */
 	const HS = 448,
 		[hc, hq] = canvas(HS, HS),
@@ -1476,7 +1531,6 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 			q.arc(Math.cos(a) * r, Math.sin(a) * r, 1.8, 0, 7)
 			q.fill()
 		}
-		/* face */
 		ex +=
 			((world.still ? 0 : world.luxFace.on ? world.mx * 15 : world.luxFace.look || 0) - ex) *
 			(world.luxFace.on ? 0.12 : 0.3)
@@ -1668,8 +1722,7 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 			world.zt = -1
 		}
 	}
-	decorated = decorate()
-	decorated.catch(onFail)
+	decorate().catch(onFail)
 	const render = (t: number, time: number) => {
 		const i = Math.min(ROOM - 1, Math.floor(t)),
 			f = t - i,
@@ -1709,26 +1762,5 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 		gl.render(scene, cam)
 	}
 
-	world.onEnd(() => {
-		scene.traverse(o => {
-			if (
-				!(
-					o instanceof T.Mesh ||
-					o instanceof T.Points ||
-					o instanceof T.Line ||
-					o instanceof T.Sprite
-				)
-			)
-				return
-			const { geometry: shape, material } = o as {
-				geometry: T.BufferGeometry
-				material: T.MeshBasicMaterial
-			}
-			shape.dispose()
-			;(material.map as T.Texture | null | undefined)?.dispose()
-			material.dispose()
-		})
-		gl.dispose()
-	})
 	return { size, render }
 }

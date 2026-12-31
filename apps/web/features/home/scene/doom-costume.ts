@@ -283,7 +283,11 @@ function makeHelmet({ steel, dark }: Metals) {
 export const HELMET_AT = { x: 2.93, y: 2.68, seat: 0.5 }
 
 /** An original outfit after the film's armored villain: hooded cloak and gauntlets on the bed, helmet on the chair. */
-export function makeDoomCostume(steel: T.MeshMatcapMaterial, dark: T.Material) {
+export async function makeDoomCostume(
+	steel: T.MeshMatcapMaterial,
+	dark: T.Material,
+	nextFrame: () => Promise<void>
+) {
 	const metals = { steel, dark }
 	const outfit = new T.Group()
 	const hood = makeHood()
@@ -291,6 +295,7 @@ export function makeDoomCostume(steel: T.MeshMatcapMaterial, dark: T.Material) {
 	hood.rotation.set(0.12, 0.2, 0)
 	hood.scale.set(1.35, 1.35, 1)
 
+	await nextFrame()
 	const helmet = makeHelmet(metals)
 	const scale = 1.45
 	const facing = new T.Vector3(0.5, -0.86, 0).normalize()
@@ -301,6 +306,9 @@ export function makeDoomCostume(steel: T.MeshMatcapMaterial, dark: T.Material) {
 	helmet.scale.setScalar(scale)
 	helmet.position.set(HELMET_AT.x, HELMET_AT.y, HELMET_AT.seat + 0.162 * scale)
 
-	outfit.add(makeCloak(), hood, makeArm(1, metals), makeArm(-1, metals), makeBelt(metals), helmet)
+	await nextFrame()
+	outfit.add(makeCloak(), hood)
+	await nextFrame()
+	outfit.add(makeArm(1, metals), makeArm(-1, metals), makeBelt(metals), helmet)
 	return outfit
 }

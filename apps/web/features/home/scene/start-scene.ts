@@ -1,3 +1,4 @@
+import { logger } from "@/core/lib/logger"
 import { loadGzippedAsset } from "@/core/lib/static-asset"
 import { type Lifetime } from "@/core/lib/timing/lifetime"
 
@@ -35,6 +36,7 @@ export async function startScene(root: HTMLElement, lifetime: Lifetime) {
 		return stop >= LAST_STOP ? LAST_STOP : stop + ease(clamp((x - stop - 0.1) / 0.86))
 	}
 
+	await world.nextFrame()
 	const drawings = createDrawings(world)
 
 	const showDrawings = (time: number) => {
@@ -128,9 +130,10 @@ export async function startScene(root: HTMLElement, lifetime: Lifetime) {
 		wake()
 	}
 
-	const fail = () => {
+	const fail = (error: unknown) => {
 		if (signal.aborted) return
-		stage.classList.add("bad")
+		logger.error("The 3D room did not open", error)
+		root.classList.add("bad")
 		bar.style.transform = "scaleX(0)"
 	}
 
@@ -140,7 +143,7 @@ export async function startScene(root: HTMLElement, lifetime: Lifetime) {
 		const { createRoom } = await import("./room")
 		await world.nextFrame()
 		if (signal.aborted) return
-		const made = createRoom(world, {
+		const made = await createRoom(world, {
 			geometry,
 			drawings,
 			onReady: () => {

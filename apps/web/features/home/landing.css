@@ -186,7 +186,7 @@
 	#stage #z {
 		transition: none;
 	}
-	#stage.bad #c {
+	&.bad #stage #c {
 		opacity: 1;
 		background: url("/portfolio/job1.jpg") center/cover;
 	}
@@ -962,45 +962,45 @@
 	#sndoff[hidden] {
 		display: none;
 	}
-	&:is(.still, :has(#stage.bad)) #trip {
+	&:is(.still, .bad) #trip {
 		height: auto;
 	}
-	&:is(.still, :has(#stage.bad)) #stage {
+	&:is(.still, .bad) #stage {
 		position: relative;
 		height: auto;
 		padding-top: 72svh;
 	}
-	&:is(.still, :has(#stage.bad)) #stage canvas {
+	&:is(.still, .bad) #stage canvas {
 		height: 72svh;
 	}
-	&:is(.still, :has(#stage.bad)) #z {
+	&:is(.still, .bad) #z {
 		display: none;
 	}
-	&:is(.still, :has(#stage.bad)) #stage::after,
-	&:is(.still, :has(#stage.bad)) #bar {
+	&:is(.still, .bad) #stage::after,
+	&:is(.still, .bad) #bar {
 		display: none;
 	}
-	&:is(.still, :has(#stage.bad)) #foot {
+	&:is(.still, .bad) #foot {
 		bottom: auto;
 		top: calc(72svh - 56px);
 		justify-content: flex-end;
 	}
-	&:is(.still, :has(#stage.bad)) #caps {
+	&:is(.still, .bad) #caps {
 		position: static;
 		display: block;
 		padding: 8px max(4vw, 20px) 64px;
 	}
-	&:is(.still, :has(#stage.bad)) #caps li {
+	&:is(.still, .bad) #caps li {
 		opacity: 1;
 		visibility: visible;
 		transform: none;
 		padding: 28px 0;
 		border-top: 1px solid #444;
 	}
-	&:is(.still, :has(#stage.bad)) #caps li:first-child {
+	&:is(.still, .bad) #caps li:first-child {
 		border: 0;
 	}
-	&:is(.still, :has(#stage.bad)) #caps h2 {
+	&:is(.still, .bad) #caps h2 {
 		font-size: clamp(28px, 4vw, 48px);
 	}
 

@@ -1096,9 +1096,10 @@ export function createDrawings(world: World) {
 		clock = ms
 		const view = (inner ??= still(1, 800, 1))
 		g = c.getContext("2d")!
-		g.setTransform(1, 0, 0, 1, 0, 0)
-		R(0, 0, c.width, c.height, "#0a0a0a")
-		R(0, 0, c.width, 62, "#141414")
+		const sharpness = c.width / 1712
+		g.setTransform(sharpness, 0, 0, sharpness, 0, 0)
+		R(0, 0, 1712, 1000, "#0a0a0a")
+		R(0, 0, 1712, 62, "#141414")
 		g.translate(56, 0)
 		typed = amount
 		caret = blink
