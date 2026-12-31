@@ -5,21 +5,21 @@
 		"floors": {
 			"lcp": 50,
 			"cls": 0.02,
-			"tbt": 75,
+			"tbt": 50,
 			"p50": 2,
 			"p95": 3
 		}
 	},
 	"vitals": {
 		"login": {
-			"lcp": 300,
+			"lcp": 252,
 			"cls": 0,
-			"tbt": 278
+			"tbt": 152
 		},
 		"signed-in-home": {
-			"lcp": 456,
+			"lcp": 424,
 			"cls": 0,
-			"tbt": 538
+			"tbt": 408
 		}
 	},
 	"latency": {

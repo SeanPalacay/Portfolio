@@ -2,7 +2,7 @@ import type { Page } from "@playwright/test"
 
 const CPU_SLOWDOWN = 4
 /** How long the task takes on the machine the stored numbers belong to. */
-const REFERENCE_MS = 40
+const REFERENCE_MS = 25
 const SAMPLES = 5
 
 /** Slows a slow machine less, so each load runs at about the same speed on any runner. */
