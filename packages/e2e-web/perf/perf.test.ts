@@ -7,6 +7,7 @@ import { describe, it } from "node:test"
 import { budgetsFrom, checkBudgets, readRouteSizes } from "./bundle.ts"
 import { compare, median, percentile, renderTable, renderUncompared } from "./compare.ts"
 import { resolveProcedure } from "./latency.ts"
+import { slowdownFor } from "./machine-speed.ts"
 
 const thresholds = { warn: 0.1, fail: 0.25, floors: { lcp: 200, p50: 5 } }
 
@@ -187,4 +188,15 @@ void it("the staging baseline allows more noise than the local one", () => {
 	const staging = read("baseline.staging.json")
 	assert.ok(staging.fail > local.fail)
 	for (const metric of ["lcp", "tbt"]) assert.ok(staging.floors[metric]! > local.floors[metric]!)
+})
+
+void describe("slowdownFor", () => {
+	void it("slows a machine that takes twice as long half as much", () => {
+		assert.equal(slowdownFor(60) / slowdownFor(30), 0.5)
+	})
+
+	void it("never speeds a machine up, and never slows it more than eight times", () => {
+		assert.equal(slowdownFor(10_000), 1)
+		assert.equal(slowdownFor(0.1), 8)
+	})
 })
