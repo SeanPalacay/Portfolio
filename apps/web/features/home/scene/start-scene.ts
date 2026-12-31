@@ -1,3 +1,4 @@
+import { logger } from "@/core/lib/logger"
 import { loadGzippedAsset } from "@/core/lib/static-asset"
 import { type Lifetime } from "@/core/lib/timing/lifetime"
 
@@ -128,8 +129,9 @@ export async function startScene(root: HTMLElement, lifetime: Lifetime) {
 		wake()
 	}
 
-	const fail = () => {
+	const fail = (error: unknown) => {
 		if (signal.aborted) return
+		logger.error("The 3D room did not open", error)
 		root.classList.add("bad")
 		bar.style.transform = "scaleX(0)"
 	}

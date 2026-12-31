@@ -71,7 +71,7 @@ type RoomOptions = {
 	geometry: Promise<ArrayBuffer>
 	drawings: ReturnType<typeof createDrawings>
 	onReady: () => void
-	onFail: () => void
+	onFail: (error: unknown) => void
 }
 
 /** The 3D room, and the seasonal decorations in it. */
@@ -170,9 +170,9 @@ export async function createRoom(
 		markDecorated()
 	}
 	const open = async () => {
+		await decorated
 		size()
 		if (!world.still) world.bar.style.transform = "scaleX(0)"
-		await decorated
 		await world.nextFrame()
 		if (!world.isLight) await gl.compileAsync(scene, cam)
 		await world.nextFrame()

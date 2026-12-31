@@ -461,7 +461,7 @@ test.describe("home page story", () => {
 test("the page survives losing its 3D room", async ({ page }) => {
 	await page.route("**/portfolio/room-3.bin.gz", route => route.abort())
 	await page.goto("/")
-	await expect(page.locator("#stage")).toHaveClass(/bad/)
+	await expect(page.locator(".palux")).toHaveClass(/bad/)
 	await expect(page.getByRole("heading", { level: 1 })).toContainText("PALUX")
 	await expect(page.getByRole("heading", { name: "Apps that keep working" })).toBeVisible()
 })
