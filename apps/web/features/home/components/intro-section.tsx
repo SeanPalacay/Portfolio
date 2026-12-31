@@ -14,7 +14,7 @@ const captions = [
 	},
 	{
 		title: "I lead and train developers",
-		text: "I lead project teams and train OJTs and interns, from their first tasks to code review.",
+		text: "I lead project teams and mentor aspiring developers, from their first tasks to code review.",
 	},
 	{
 		title: "Apps that keep working",
@@ -43,18 +43,6 @@ export function IntroSection() {
 						aria-label="Play The End Of The World"
 					/>
 					<button id="luxhit" type="button" aria-label="Turn on the hologram" />
-					<nav aria-label="Page sections">
-						<b>
-							<svg className="plx" viewBox="-4 -4 818 949" aria-hidden="true">
-								<use href="#plx" />
-							</svg>
-							PALUX
-						</b>
-						<a href="#work">Work</a>
-						<a href="#exp">Experience</a>
-						<a href="#about">About</a>
-						<a href="#contact">Contact</a>
-					</nav>
 					<ol id="caps">
 						<li className="on">
 							<h1>
@@ -64,6 +52,10 @@ export function IntroSection() {
 								Technical lead and full-stack engineer. I build AI apps and business systems for
 								government agencies, companies and international clients.
 							</p>
+							<div className="go">
+								<a href="#work">See the work</a>
+								<a href="mailto:jethroyacalap@gmail.com">Email me</a>
+							</div>
 						</li>
 						{captions.map(({ title, text }) => (
 							<li key={title}>
@@ -123,10 +115,29 @@ export function IntroSection() {
 				<ToggleIcon shape="music" />
 			</button>
 			<div id="luxpanel" role="group" aria-label="Lux">
+				<canvas id="luxface" width="256" height="256" aria-hidden="true" hidden />
 				<p id="luxsay" />
+				<div id="luxtour" hidden>
+					<div className="track" aria-hidden="true">
+						<i id="luxbar" />
+					</div>
+					<span id="luxstep" />
+					<button type="button" id="luxskip">
+						Skip tour
+					</button>
+					<button type="button" id="luxnext">
+						Next
+					</button>
+				</div>
 				<div id="luxasks" hidden>
+					<button type="button" id="luxgo" data-ask="go" hidden>
+						Take me there
+					</button>
+					<button type="button" data-ask="tour">
+						Take the tour <span>17 stops</span>
+					</button>
 					<button type="button" data-ask="who">
-						Who is Sean?
+						Who is he?
 					</button>
 					<button type="button" data-ask="built">
 						What has he built?
@@ -134,12 +145,11 @@ export function IntroSection() {
 					<button type="button" data-ask="reach">
 						How do I reach him?
 					</button>
-					<button type="button" id="luxgo" data-ask="go" hidden>
-						Take me there
-					</button>
 				</div>
-				<button type="button" id="luxstop">
-					Stop Lux
+				<button type="button" id="luxstop" aria-label="Stop Lux" title="Stop Lux">
+					<svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+						<path d="M6 6L18 18M18 6L6 18" />
+					</svg>
 				</button>
 			</div>
 		</>

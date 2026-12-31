@@ -6,8 +6,8 @@ const roles: { when: string; what: string; where: ReactNode }[] = [
 		what: "Technical Lead, Software Engineer III",
 		where: (
 			<>
-				<a href="https://quanbyit.com/about">Quanby Solutions</a>. Leads project teams, trains OJTs
-				and interns
+				<a href="https://quanbyit.com/about">Quanby Solutions</a>. Leads project teams and mentors
+				aspiring developers
 			</>
 		),
 	},
@@ -35,16 +35,22 @@ const roles: { when: string; what: string; where: ReactNode }[] = [
 
 export function ExperienceSection() {
 	return (
-		<section id="exp" className="band night">
+		<section id="exp" className="band">
 			<div className="in">
 				<h2>Experience</h2>
-				{roles.map(({ when, what, where }) => (
-					<div key={what} className="row">
-						<span>{when}</span>
-						<b>{what}</b>
-						<span>{where}</span>
-					</div>
-				))}
+				<div className="spine">
+					<i aria-hidden="true" />
+					<i aria-hidden="true" data-line />
+					<ol>
+						{roles.map(({ when, what, where }) => (
+							<li key={what} className="row" data-role>
+								<h3>{what}</h3>
+								<p>{where}</p>
+								<p className="when">{when}</p>
+							</li>
+						))}
+					</ol>
+				</div>
 			</div>
 		</section>
 	)

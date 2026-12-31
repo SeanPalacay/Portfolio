@@ -11,26 +11,50 @@ export type Stage = {
 	root: HTMLElement
 	isWide: boolean
 	hasPointer: boolean
-	/** True when the scenes start on a page the reader can already see, not after a resize. */
+	/** True when the scenes start on the static page the reader can already see, not after a resize. */
 	isArriving: boolean
 }
 
 export type Scene = (stage: Stage) => void | (() => void)
+
+type Options = {
+	stillClass?: string
+}
+
+let pages = 0
+let isAsleep = false
+
+/** ScrollTrigger and the ticker draw empty frames for as long as they are on, even with no scenes. */
+function keepAwake() {
+	pages++
+	if (isAsleep) ScrollTrigger.enable()
+	isAsleep = false
+	return () => {
+		if (--pages > 0) return
+		isAsleep = true
+		ScrollTrigger.disable(false)
+		gsap.ticker.sleep()
+	}
+}
 
 /**
  * Run scroll scenes on the element that matches `selector` for as long as the
  * component is mounted.
  *
  * On a page that has just loaded, one scene is built per frame, so a slow
- * device can still scroll and answer in between. When a condition changes
- * later, they are all rebuilt before paint. Everything GSAP made in a scene is
- * reverted first, then the scene's own cleanup runs. With reduced motion none
- * is built, so the page keeps its static state.
+ * device can still scroll and answer in between. When a condition or a class of
+ * the root changes, they are all reverted and rebuilt before paint. With reduced
+ * motion, or `stillClass` on the root, the page keeps its static state.
  */
-export function useScenes(selector: string, scenes: readonly Scene[]) {
+export function useScenes(
+	selector: string,
+	scenes: readonly Scene[],
+	{ stillClass }: Options = {}
+) {
 	useGSAP(() => {
 		const root = document.querySelector<HTMLElement>(selector)
 		if (!root) return
+		const rest = keepAwake()
 
 		// Fonts and content that opens move every scene below them.
 		let isMounted = true
@@ -57,43 +81,61 @@ export function useScenes(selector: string, scenes: readonly Scene[]) {
 		}
 
 		let isArriving = true
-		const media = gsap.matchMedia()
-		media.add(CONDITIONS, context => {
-			const { isMoving, isWide, hasPointer } = context.conditions as Record<string, boolean>
-			if (!isMoving) return
-			const stage: Stage = { root, isWide: !!isWide, hasPointer: !!hasPointer, isArriving }
-			const cleanups: ReturnType<Scene>[] = []
-			if (!isArriving) {
-				for (const build of scenes) cleanups.push(build(stage))
-				watchHeight()
-				return () => cleanups.forEach(cleanup => cleanup?.())
-			}
-
-			let next = 0
-			const buildNext = () => {
-				const build = scenes[next++]
-				if (!build) {
-					gsap.ticker.remove(buildNext)
-					watchHeight()
+		const start = () => {
+			const media = gsap.matchMedia()
+			media.add(CONDITIONS, context => {
+				const { isMoving, isWide, hasPointer } = context.conditions as Record<string, boolean>
+				if (!isMoving || (stillClass && root.classList.contains(stillClass))) {
+					isArriving = true
 					return
 				}
-				context.add(() => {
-					cleanups.push(build(stage))
-				})
-			}
-			gsap.ticker.add(buildNext)
-			return () => {
-				gsap.ticker.remove(buildNext)
-				cleanups.forEach(cleanup => cleanup?.())
-			}
+				const stage: Stage = { root, isWide: !!isWide, hasPointer: !!hasPointer, isArriving }
+				const cleanups: ReturnType<Scene>[] = []
+				if (!isArriving) {
+					for (const build of scenes) cleanups.push(build(stage))
+					watchHeight()
+					return () => cleanups.forEach(cleanup => cleanup?.())
+				}
+
+				let next = 0
+				const buildNext = () => {
+					const build = scenes[next++]
+					if (!build) {
+						gsap.ticker.remove(buildNext)
+						isArriving = false
+						watchHeight()
+						return
+					}
+					context.add(() => {
+						cleanups.push(build(stage))
+					})
+				}
+				gsap.ticker.add(buildNext)
+				return () => {
+					gsap.ticker.remove(buildNext)
+					cleanups.forEach(cleanup => cleanup?.())
+				}
+			})
+			return media
+		}
+
+		let media = start()
+		let { className } = root
+		const classes = new MutationObserver(() => {
+			if (root.className === className) return
+			className = root.className
+			media.revert()
+			media = start()
 		})
-		isArriving = false
+		classes.observe(root, { attributeFilter: ["class"] })
 
 		return () => {
 			isMounted = false
+			classes.disconnect()
 			observer.disconnect()
 			refresh.kill()
 			media.revert()
+			rest()
 		}
 	})
 }

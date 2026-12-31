@@ -1,24 +1,74 @@
-const steps = [
-	{ title: "A mistake repeats", text: "Written by a person or by AI" },
-	{ title: "Review catches it", text: "We agree on the right way" },
-	{ title: "It becomes a check", text: "A lint rule or an automated test" },
-	{ title: "The template keeps it", text: "New projects start with the check" },
+import type { ReactNode } from "react"
+
+const CROSS = "M-9 -9L9 9M9 -9L-9 9"
+
+const steps: { title: string; text: string; drawing: ReactNode }[] = [
+	{
+		title: "A mistake repeats",
+		text: "Written by a person or by AI",
+		drawing: [30, 90, 150].map(x => (
+			<g key={x} transform={`translate(${x} 60)`}>
+				<path data-part="mistake" d={CROSS} />
+			</g>
+		)),
+	},
+	{
+		title: "Review catches it",
+		text: "We agree on the right way",
+		drawing: (
+			<g transform="translate(90 60)">
+				<path d={CROSS} />
+				<circle data-part="ring" pathLength="1" r="34" transform="rotate(-90)" />
+			</g>
+		),
+	},
+	{
+		title: "It becomes a check",
+		text: "A lint rule or an automated test",
+		drawing: (
+			<>
+				<path strokeDasharray="3 7" d="M6 60H62" />
+				<g transform="translate(84 60)">
+					<path data-part="stopped" d={CROSS} />
+				</g>
+				<path data-part="wall" strokeWidth="12" d="M126 6V114" />
+			</>
+		),
+	},
+	{
+		title: "The template keeps it",
+		text: "New projects start with the check",
+		drawing: [0, 62, 124].map(x => (
+			<g key={x} transform={`translate(${x} 0)`}>
+				<g data-part="project">
+					<path d="M8 32H52V88H8Z" />
+					<path strokeWidth="12" d="M52 26V94" />
+				</g>
+			</g>
+		)),
+	},
 ]
 
 export function RulesSection() {
 	return (
-		<section id="how" className="band night">
+		<section id="how" className="band">
 			<div className="in">
-				<h2>Fix it once, then make it a rule</h2>
-				<p className="lead">
-					This is how I run a codebase. If the same mistake keeps coming up in code review, I don’t
-					want people or AI to just remember it. I turn it into a check that runs every time.
-				</p>
+				<div className="open">
+					<h2>Fix it once, then make it a rule</h2>
+					<p>
+						This is how I run a codebase. If the same mistake keeps coming up in code review, I
+						don’t want people or AI to just remember it. I turn it into a check that runs every
+						time.
+					</p>
+				</div>
 				<ol className="loop">
-					{steps.map(({ title, text }) => (
+					{steps.map(({ title, text, drawing }) => (
 						<li key={title}>
-							<b>{title}</b>
-							<span>{text}</span>
+							<svg viewBox="0 0 190 120" aria-hidden="true">
+								{drawing}
+							</svg>
+							<h3>{title}</h3>
+							<p>{text}</p>
 						</li>
 					))}
 				</ol>

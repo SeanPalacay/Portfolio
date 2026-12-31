@@ -1,34 +1,111 @@
-import { Fragment } from "react"
-import Image from "next/image"
+const RESULTS = [
+	{ width: 148, from: 2 },
+	{ width: 118, from: 0 },
+	{ width: 92, from: 3 },
+	{ width: 64, from: 1 },
+]
 
 export function RagFactoryDrawing() {
 	return (
 		<>
-			<Image
-				className="art wide"
-				src="/portfolio/rag-factory.svg"
-				data-still="/portfolio/rag-factory-still.png"
-				width={1200}
-				height={470}
-				alt="How RAG Factory works. A question goes through the app to vector search and full-text search. The results are combined and reranked, then the AI writes an answer with its source."
-			/>
-			<div
-				className="pic flow small"
+			<svg
+				className="wide"
+				viewBox="0 0 1360 372"
 				role="img"
-				aria-label="Diagram. A question goes to vector search and full-text search, the results are combined and reranked, then the answer is written."
+				aria-label="How RAG Factory works. A question goes to a search by meaning and a search by exact words. The results are combined and reranked, then the AI writes an answer with its source."
 			>
-				<p>Question</p>
+				<g fill="none" stroke="#5a5a5a" strokeWidth="1.5">
+					<path d="M290 186C350 186 340 76 400 76" />
+					<path d="M290 186C350 186 340 296 400 296" />
+					<path d="M670 76C730 76 720 186 780 186" />
+					<path d="M670 296C730 296 720 186 780 186" />
+					<path d="M980 186H1040" />
+				</g>
+				<g className="trace" fill="none" stroke="#fff" strokeWidth="2.5">
+					<path data-wire="split" pathLength="1" d="M290 186C350 186 340 76 400 76" />
+					<path data-wire="split" pathLength="1" d="M290 186C350 186 340 296 400 296" />
+					<path data-wire="merge" pathLength="1" d="M670 76C730 76 720 186 780 186" />
+					<path data-wire="merge" pathLength="1" d="M670 296C730 296 720 186 780 186" />
+					<path data-wire="answer" pathLength="1" d="M980 186H1040" />
+				</g>
+				<g fill="#fff" fontSize="25" fontWeight="500" letterSpacing="-.5">
+					<g data-node="question">
+						<rect x="1" y="126" width="289" height="120" fill="#0a0a0a" stroke="#fff" />
+						<text x="28" y="178">
+							What documents
+						</text>
+						<text x="28" y="210">
+							do I need?
+						</text>
+					</g>
+					<g data-node="search">
+						<rect x="400" y="26" width="270" height="100" fill="#0a0a0a" stroke="#fff" />
+						<text x="428" y="84">
+							Search by meaning
+						</text>
+					</g>
+					<g data-node="search">
+						<rect x="400" y="246" width="270" height="100" fill="#0a0a0a" stroke="#fff" />
+						<text x="428" y="304">
+							Search by words
+						</text>
+					</g>
+					<g data-node="rank">
+						<rect x="780" y="86" width="200" height="200" fill="#0a0a0a" stroke="#fff" />
+						{RESULTS.map(({ width, from }, index) => (
+							<rect
+								key={width}
+								data-rank={(from - index) * 38}
+								x="806"
+								y={114 + index * 38}
+								width={width}
+								height="24"
+								fill={index === 0 ? "#fff" : "#6a6a6a"}
+							/>
+						))}
+					</g>
+					<g data-node="answer" fill="#0a0a0a">
+						<rect x="1040" y="86" width="319" height="200" fill="#fff" />
+						<text x="1068" y="144">
+							A valid ID and
+						</text>
+						<text x="1068" y="176">
+							proof of address.
+						</text>
+						<text x="1068" y="246" fontSize="19" letterSpacing="0">
+							[1] From your document
+						</text>
+					</g>
+				</g>
+				<g fill="#c4c4c4" fontSize="19">
+					<text x="1" y="280">
+						A question comes in
+					</text>
+					<text x="780" y="320">
+						Combine and rerank
+					</text>
+					<text x="1040" y="320">
+						Answer, with its source
+					</text>
+				</g>
+			</svg>
+			<div
+				className="flow"
+				role="img"
+				aria-label="Diagram. A question goes to a search by meaning and a search by exact words, the results are combined and reranked, then the answer is written."
+			>
+				<p data-step>What documents do I need?</p>
 				<i />
 				<div className="two">
-					<p>Vector search</p>
-					<p>Full-text search</p>
+					<p data-step>Search by meaning</p>
+					<p data-step>Search by words</p>
 				</div>
 				<i />
-				<p>Combine results</p>
+				<p data-step>Combine and rerank</p>
 				<i />
-				<p>Rerank</p>
-				<i />
-				<p className="a">Answer from the documents</p>
+				<p className="a" data-step>
+					A valid ID and proof of address. <span>[1] From your document</span>
+				</p>
 			</div>
 		</>
 	)
@@ -50,26 +127,30 @@ export function SignedDocumentDrawing() {
 				<path d="M96 92H250" stroke="#080808" strokeWidth="13" />
 				<path d="M96 440H270" stroke="#080808" strokeWidth="2" />
 				<path
+					data-signature
+					pathLength="1"
 					d="M104 424C124 366 146 352 142 388C138 424 122 438 134 420C152 392 164 388 164 408C166 428 182 398 190 402C198 408 188 426 202 418C222 404 226 372 218 392C210 420 230 428 262 400"
 					fill="none"
 					stroke="#080808"
 					strokeWidth="4"
 					strokeLinecap="round"
 				/>
-				<g fill="none" stroke="#080808" strokeWidth="2">
-					<circle cx="366" cy="404" r="52" fill="#080808" />
-					{SEAL_NOTCHES.map(angle => (
-						<path key={angle} d="M366 404m0-54v-9" transform={`rotate(${angle} 366 404)`} />
-					))}
+				<g data-seal>
+					<g fill="none" stroke="#080808" strokeWidth="2">
+						<circle cx="366" cy="404" r="52" fill="#080808" />
+						{SEAL_NOTCHES.map(angle => (
+							<path key={angle} d="M366 404m0-54v-9" transform={`rotate(${angle} 366 404)`} />
+						))}
+					</g>
+					<circle cx="366" cy="404" r="42" fill="none" stroke="#fff" strokeWidth="1.5" />
+					<path d="M345 405L360 420L389 388" fill="none" stroke="#fff" strokeWidth="7" />
 				</g>
-				<circle cx="366" cy="404" r="42" fill="none" stroke="#fff" strokeWidth="1.5" />
-				<path d="M345 405L360 420L389 388" fill="none" stroke="#fff" strokeWidth="7" />
 			</svg>
 			<ol>
-				<li>Check identity</li>
-				<li>Sign</li>
-				<li>Notarize</li>
-				<li>Verify years later</li>
+				<li data-step>Check identity</li>
+				<li data-step>Sign</li>
+				<li data-step>Notarize</li>
+				<li data-step>Verify years later</li>
 			</ol>
 		</div>
 	)
@@ -80,6 +161,32 @@ const invoices = [
 	{ name: "Invoice 2", amount: "₱560" },
 	{ name: "Invoice 3", amount: "₱2,240" },
 ]
+
+function InvoiceState({ top, isSynced }: { top: number; isSynced: boolean }) {
+	return (
+		<>
+			{isSynced ? (
+				<>
+					<circle cx="54" cy={top + 31} r="11" fill="#080808" />
+					<path d={`M48.5 ${top + 31}l4 4.5l7-8`} fill="none" stroke="#fff" strokeWidth="2.5" />
+				</>
+			) : (
+				<circle
+					cx="54"
+					cy={top + 31}
+					r="10"
+					fill="none"
+					stroke="#080808"
+					strokeWidth="2"
+					strokeDasharray="4 3.85"
+				/>
+			)}
+			<text x="76" y={top + 48} fontSize="13" fill="#555">
+				{isSynced ? "Synced" : "Draft"}
+			</text>
+		</>
+	)
+}
 
 function InvoicePhone({ isOnline }: { isOnline: boolean }) {
 	return (
@@ -96,7 +203,7 @@ function InvoicePhone({ isOnline }: { isOnline: boolean }) {
 				height="432"
 				rx="38"
 				fill="#080808"
-				stroke="#fff"
+				stroke="#080808"
 				strokeWidth="2"
 			/>
 			<rect x="15" y="15" width="230" height="410" rx="28" fill="#f4f4f4" />
@@ -120,45 +227,46 @@ function InvoicePhone({ isOnline }: { isOnline: boolean }) {
 			{invoices.map(({ name, amount }, index) => {
 				const top = 118 + index * 78
 				return (
-					<Fragment key={name}>
+					<g key={name} data-invoice={isOnline ? "" : undefined}>
 						<rect x="30" y={top} width="200" height="66" rx="12" fill="#fff" stroke="#c4c4c4" />
 						{isOnline ? (
 							<>
-								<circle cx="54" cy={top + 31} r="11" fill="#080808" />
-								<path
-									d={`M48.5 ${top + 31}l4 4.5l7-8`}
-									fill="none"
-									stroke="#fff"
-									strokeWidth="2.5"
-								/>
+								<g data-draft opacity="0">
+									<InvoiceState top={top} isSynced={false} />
+								</g>
+								<g data-synced>
+									<InvoiceState top={top} isSynced />
+								</g>
 							</>
 						) : (
-							<circle
-								cx="54"
-								cy={top + 31}
-								r="10"
-								fill="none"
-								stroke="#080808"
-								strokeWidth="2"
-								strokeDasharray="4 3.85"
-							/>
+							<InvoiceState top={top} isSynced={false} />
 						)}
 						<text x="76" y={top + 28} fontSize="15" fontWeight="600">
 							{name}
 						</text>
-						<text x="76" y={top + 48} fontSize="13" fill="#555">
-							{isOnline ? "Synced" : "Draft"}
-						</text>
 						<text x="218" y={top + 38} fontSize="15" fontWeight="600" textAnchor="end">
 							{amount}
 						</text>
-					</Fragment>
+					</g>
 				)
 			})}
 			<rect x="30" y="364" width="200" height="42" rx="21" />
-			<text x="130" y="390" fontSize="15" fontWeight="600" fill="#fff" textAnchor="middle">
-				{isOnline ? "All synced" : "New draft"}
-			</text>
+			<g fontSize="15" fontWeight="600" fill="#fff" textAnchor="middle">
+				{isOnline ? (
+					<>
+						<text data-draft opacity="0" x="130" y="390">
+							Syncing
+						</text>
+						<text data-synced x="130" y="390">
+							All synced
+						</text>
+					</>
+				) : (
+					<text x="130" y="390">
+						New draft
+					</text>
+				)}
+			</g>
 		</svg>
 	)
 }
@@ -166,7 +274,7 @@ function InvoicePhone({ isOnline }: { isOnline: boolean }) {
 export function InvoicingDrawing() {
 	return (
 		<div
-			className="pic inv"
+			className="phones"
 			role="img"
 			aria-label="Drawing of two phones. Offline, three invoice drafts are saved on the phone. Back online, all three are synced."
 		>
@@ -174,7 +282,11 @@ export function InvoicingDrawing() {
 				<InvoicePhone isOnline={false} />
 				<figcaption>Offline: drafts stay on the phone</figcaption>
 			</figure>
-			<i />
+			<div className="signal">
+				{invoices.map(({ name }) => (
+					<i key={name} data-packet />
+				))}
+			</div>
 			<figure>
 				<InvoicePhone isOnline />
 				<figcaption>Back online: they sync</figcaption>
@@ -183,32 +295,26 @@ export function InvoicingDrawing() {
 	)
 }
 
-function DayBars({ days }: { days: number }) {
-	return (
-		<u>
-			{Array.from({ length: days }, (_, index) => (
-				<i key={index} />
-			))}
-		</u>
-	)
-}
+const DAYS = Array.from({ length: 30 }, (_, index) => index + 1)
 
 export function ProcurementDrawing() {
 	return (
 		<div
-			className="pic days"
+			className="days"
 			role="img"
-			aria-label="Chart. The buying cycle went from about 30 days to about 7 days."
+			aria-label="Chart. The procurement cycle went from about 30 days to about 7 days."
 		>
-			<div>
-				<span>Before, about</span>
-				<b>30 days</b>
-				<DayBars days={30} />
-			</div>
-			<div>
-				<span>After, about</span>
-				<b>7 days</b>
-				<DayBars days={7} />
+			<p>
+				<b data-count>7</b>
+				<span>
+					days or so
+					<em data-was>down from about 30</em>
+				</span>
+			</p>
+			<div className="bars">
+				{DAYS.map(day => (
+					<i key={day} data-day={day} data-spent={day > 7 ? "" : undefined} />
+				))}
 			</div>
 		</div>
 	)

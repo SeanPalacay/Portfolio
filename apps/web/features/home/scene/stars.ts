@@ -62,7 +62,7 @@ export function createSkies(world: World) {
 			const b = sec.getBoundingClientRect(),
 				w = b.width,
 				h = b.height,
-				box = [...sec.querySelectorAll("h2,h3,p,li,.row,.mark")].map(e => {
+				box = [...sec.querySelectorAll("h2,h3,p,li,figure,.stack,.mark")].map(e => {
 					const q = e.getBoundingClientRect()
 					return [
 						q.left - b.left - 16,
@@ -99,7 +99,9 @@ export function createSkies(world: World) {
 		const m = world.root.querySelector(".mark"),
 			d = world.logoPath
 		if (!m) return
-		m.replaceChildren(svgEl("path", { d }))
+		// One path per line, because a dash starts again at every "M".
+		const lines = (d.match(/M[^M]*/g) ?? []).map(line => svgEl("path", { d: line, pathLength: 1 }))
+		m.replaceChildren(...lines)
 		const kept: Point[] = []
 		for (const c of d.match(/[MLC][^MLCZ]*/g) ?? []) {
 			const q = c.slice(1).trim().split(/[ ,]+/).map(Number),
@@ -109,7 +111,9 @@ export function createSkies(world: World) {
 		kept.forEach((p, i) => {
 			const c = svgEl("circle", { cx: p[0], cy: p[1], r: [6, 8, 11][i % 3]! })
 			c.style.animationDelay = `${-((i * 0.61) % 4)}s`
-			m.append(c)
+			const star = svgEl("g", {})
+			star.append(c)
+			m.append(star)
 		})
 	}
 	drawMark()

@@ -71,6 +71,7 @@ export function createWorld(root: HTMLElement, lifetime: Lifetime) {
 		drawn: "",
 		trainStart: 0,
 		filmStart: 0,
+		drawLux: null as ((seconds: number) => HTMLCanvasElement) | null,
 		deck: { on: false, spin: 0, x: 0, y: 0, r: 0, show: false, mood: 0, beat: 0 },
 		luxFace: { level: 0, talk: 0, happy: 0, hover: false, on: false, look: 0, up: 0 },
 		luxPos: { x: 0, y: 0, r: 40, show: false },
@@ -84,3 +85,12 @@ export function createWorld(root: HTMLElement, lifetime: Lifetime) {
 }
 
 export type World = ReturnType<typeof createWorld>
+
+const CAPTION_STOPS = [0, 1, 3, 4, 5]
+
+export function captionTop({ trip, caps, still }: World, index: number) {
+	if (still) return caps[index]!.getBoundingClientRect().top + scrollY - innerHeight * 0.3
+	const stop = CAPTION_STOPS[index] ?? 0
+	const share = stop === 0 ? 0 : (stop + 0.05) / (LAST_STOP + 0.25)
+	return trip.offsetTop + (trip.offsetHeight - innerHeight) * share
+}

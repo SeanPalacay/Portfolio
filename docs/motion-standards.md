@@ -2,7 +2,7 @@
 
 How to build motion in `apps/web` when a project asks for it. The `creative-motion` skill has the workflow and `motion-browser-review` has the browser checks.
 
-**Status: available, not in use.** `gsap` 3.15.1, `@gsap/react` 2.1.2 and `apps/web/core/motion/` are installed and work with React Compiler. Reuse them. The home page on `/` does not use them: it is a three.js room and canvas drawings with their own frame loop in `apps/web/features/home/scene/`, stopped by `core/lib/timing/lifetime.ts`. There are still no motion tokens in `globals.css`: the home page scopes its values in `apps/web/features/home/landing.css`.
+**Status: in use on the home page.** `gsap` 3.15.1, `@gsap/react` 2.1.2 and `apps/web/core/motion/` are installed and work with React Compiler. Reuse them. The home page on `/` has two kinds of motion. Its opening is a three.js room and canvas drawings with their own frame loop in `apps/web/features/home/scene/`, stopped by `core/lib/timing/lifetime.ts`; that loop sleeps once the opening is off screen. The sections below use GSAP scroll scenes in `apps/web/features/home/motion/`. Both stop with reduced motion and with the page's own "Turn motion off" button, which sets the class `still` on `.palux`. There are still no motion tokens in `globals.css`: the home page scopes its values in `apps/web/features/home/landing.css`.
 
 ## Values
 

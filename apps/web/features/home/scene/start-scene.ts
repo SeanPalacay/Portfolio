@@ -4,9 +4,11 @@ import { type Lifetime } from "@/core/lib/timing/lifetime"
 import { createDrawings, trainAt } from "./drawings"
 import { createHologram } from "./hologram"
 import { createKeySounds } from "./key-sounds"
+import { createMenu } from "./menu"
 import { createMusic } from "./music"
 import { createPortal } from "./portal"
 import { createRecordPlayer } from "./record-player"
+import { createSearch } from "./search"
 import { createSkies } from "./stars"
 import { asset, clamp, createWorld, ease, LAST_STOP, ROOM, showToggle } from "./world"
 
@@ -151,6 +153,8 @@ export function startScene(root: HTMLElement, lifetime: Lifetime) {
 	}
 
 	root.classList.toggle("light", world.isLight)
+	createMenu(world)
+	createSearch(world)
 	createSkies(world)
 	createHologram(world)
 	createRecordPlayer(world)
@@ -173,6 +177,14 @@ export function startScene(root: HTMLElement, lifetime: Lifetime) {
 			world.my = (e.clientY / innerHeight) * 2 - 1
 		},
 		{ passive: true, signal }
+	)
+	matchMedia("(prefers-reduced-motion: reduce)").addEventListener(
+		"change",
+		({ matches }) => {
+			world.still = matches
+			applyMotion()
+		},
+		{ signal }
 	)
 	world.hint.addEventListener(
 		"click",

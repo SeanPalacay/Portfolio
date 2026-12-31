@@ -19,7 +19,7 @@ export const featureMap: readonly FeatureMapEntry[] = [
 		access: "anonymous",
 		steps: [
 			"Open the home page while signed out.",
-			"Find the PALUX heading, the introduction, the selected work and no links into the app.",
+			"Find the PALUX heading, the introduction, the links to the work and to an email, the selected work and no links into the app.",
 		],
 		spec: "tests/home.spec.ts",
 		critical: false,
@@ -31,9 +31,12 @@ export const featureMap: readonly FeatureMapEntry[] = [
 		access: "anonymous",
 		steps: [
 			"Wait for the 3D room, then scroll into the computer screen and read the captions change.",
-			"Choose Experience in the menu and land on that section.",
+			"Choose Experience in the menu, land on that section and see it marked in the menu.",
+			"Scroll through the procurement project and watch 30 days become 7.",
+			"Type a word anywhere, see the letters over the middle of the page with the matches lit, and press Enter to stay there.",
 			"Turn the hologram on and read what Lux says.",
-			"Turn motion off and read every caption at once.",
+			"Take the tour with Lux, press Next, then skip the rest.",
+			"Turn motion off, read every caption at once and find the projects in their finished state.",
 		],
 		spec: "tests/home-story.spec.ts",
 		critical: false,

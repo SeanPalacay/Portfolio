@@ -56,6 +56,195 @@ test.describe("home page story", () => {
 		await expect(page).toHaveURL(/\/$/)
 	})
 
+	test("the menu stays, and marks the section being read", async ({ page }) => {
+		await page.goto("/")
+		await waitForRoom(page)
+		const menu = page.getByRole("navigation", { name: "Page sections" })
+		const current = menu.locator("a[aria-current]")
+		await expect(current).toHaveCount(0)
+		for (const [section, link] of [
+			["#notary", "Work"],
+			["#suite", "Work"],
+			["#exp", "Experience"],
+			["#people", "Experience"],
+			["#do", "About"],
+			["#contact", "Contact"],
+		] as const) {
+			await page
+				.locator(section)
+				.evaluate(element => element.scrollIntoView({ behavior: "instant", block: "start" }))
+			await expect(current).toHaveText([link])
+			await expect(menu).toBeInViewport({ ratio: 1 })
+		}
+		await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }))
+		await expect(current).toHaveCount(0)
+	})
+
+	test("the procurement count follows the scroll, both ways", async ({ page }) => {
+		await page.goto("/")
+		await waitForRoom(page)
+		const project = page.locator("#procurement")
+		const days = project.locator("[data-count]")
+		const spent = project.locator("[data-spent]")
+		const before = () =>
+			project.evaluate(element =>
+				window.scrollTo({
+					top: element.getBoundingClientRect().top + window.scrollY - window.innerHeight,
+					behavior: "instant",
+				})
+			)
+		const after = () =>
+			project
+				.locator(".story")
+				.evaluate(element => element.scrollIntoView({ behavior: "instant", block: "end" }))
+		await before()
+		await expect(days).toHaveText("30")
+		await expect(spent).toHaveCount(0)
+		await after()
+		await expect(days).toHaveText("7")
+		await expect(spent).toHaveCount(23)
+		await before()
+		await expect(days).toHaveText("30")
+	})
+
+	test("turning motion off finishes every scene, and on brings them back", async ({ page }) => {
+		await page.goto("/")
+		await waitForRoom(page)
+		const days = page.locator("#procurement [data-count]")
+		const signature = page.locator("[data-signature]")
+		await expect(days).toHaveText("30")
+		await page.getByRole("button", { name: "Turn motion off" }).click()
+		await expect(days).toHaveText("7")
+		await expect(page.locator("[data-ahead]")).toHaveCount(0)
+		await expect(page.locator("[data-sheet]")).toHaveCSS("transform", "none")
+		await expect(signature).toHaveCSS("stroke-dashoffset", "0px")
+		await page.getByRole("button", { name: "Turn motion on" }).click()
+		await expect(days).toHaveText("30")
+	})
+
+	test("asking for reduced motion while reading stops the scenes", async ({ page }) => {
+		await page.goto("/")
+		await waitForRoom(page)
+		const days = page.locator("#procurement [data-count]")
+		await expect(days).toHaveText("30")
+		await page.emulateMedia({ reducedMotion: "reduce" })
+		await expect(page.locator(".palux")).toHaveClass(/still/)
+		await expect(days).toHaveText("7")
+	})
+
+	test("only the caption on screen can be reached with the keyboard", async ({ page }) => {
+		await page.goto("/")
+		await waitForRoom(page)
+		const email = page.getByRole("link", { name: "Email me" })
+		await expect(email).toBeVisible()
+		await scrollThrough(page, 1)
+		await expect(caption(page)).toContainText("Apps that keep working")
+		await expect(email).toBeHidden()
+	})
+
+	test("typing anywhere finds the exact word", async ({ page }) => {
+		await page.goto("/")
+		await waitForRoom(page)
+		const overlay = page.getByRole("dialog", { name: "Search this page" })
+		const input = overlay.getByRole("textbox")
+		const status = overlay.getByRole("status")
+		const marked = () =>
+			page.evaluate(() => {
+				const [range] = [...(CSS.highlights.get("find-now") ?? [])] as Range[]
+				const box = range?.getBoundingClientRect()
+				return box && box.top >= 60 && box.bottom <= innerHeight ? range!.toString() : null
+			})
+
+		await expect(overlay).toBeHidden()
+		await page.keyboard.type("cum laude")
+		await expect(input).toHaveValue("cum laude")
+		await expect(status).toHaveText("1 of 1 in Experience")
+		await expect.poll(marked).toBe("Cum Laude")
+
+		await input.fill("sync later")
+		await expect(status).toHaveText("1 of 1 in Introduction")
+		await expect(caption(page)).toContainText("Apps that keep working")
+
+		await input.fill("supreme court")
+		await expect(status).toHaveText(/^\d of 3/)
+		const first = await status.textContent()
+		await page.keyboard.press("ArrowDown")
+		await expect(status).not.toHaveText(first!)
+		await page.keyboard.press("ArrowUp")
+		await expect(status).toHaveText(first!)
+
+		await input.fill("proof of address")
+		const label = page.locator("#rag text", { hasText: "proof of address." })
+		await expect(label).toHaveCSS("outline-style", "solid")
+
+		await input.fill("zebra")
+		await expect(status).toHaveText("Not on this page")
+		await expect(label).toHaveCSS("outline-style", "none")
+
+		await input.fill("cum laude")
+		await page.keyboard.press("Enter")
+		await expect(overlay).toBeHidden()
+		await expect.poll(marked).toBe("Cum Laude")
+	})
+
+	test("the letters fade when typing stops, and the word stays marked", async ({ page }) => {
+		await page.goto("/")
+		await waitForRoom(page)
+		await page.keyboard.type("mentoring")
+		const overlay = page.locator("#find")
+		await expect(overlay).toBeVisible()
+		await expect(page.locator("#findveil")).toHaveCSS("clip-path", /evenodd.+M.+M/)
+		await expect(overlay).toBeHidden({ timeout: 5000 })
+		await expect(page.getByText("Thanked for mentoring students")).toBeInViewport()
+		expect(await page.evaluate(() => CSS.highlights.has("find-now"))).toBe(true)
+		await page.keyboard.type("AI")
+		await expect(page.getByRole("dialog").getByRole("textbox")).toHaveValue("AI")
+	})
+
+	test("cancelling a search returns to where it started", async ({ page }) => {
+		await page.goto("/")
+		await waitForRoom(page)
+		await page
+			.locator("#exp")
+			.evaluate(element => element.scrollIntoView({ behavior: "instant", block: "start" }))
+		const start = await page.evaluate(() => scrollY)
+		await page.keyboard.type("github")
+		await expect(page.locator("#findstatus")).toHaveText(/Let’s talk$/)
+		await expect.poll(() => page.evaluate(() => scrollY)).not.toBe(start)
+		await page.keyboard.press("Escape")
+		await expect(page.locator("#find")).toBeHidden()
+		expect(await page.evaluate(() => scrollY)).toBe(start)
+		expect(await page.evaluate(() => CSS.highlights.size)).toBe(0)
+	})
+
+	test("search leaves shortcuts and Space alone, and can stay closed while typing", async ({
+		page,
+	}) => {
+		await page.goto("/")
+		await waitForRoom(page)
+		const overlay = page.getByRole("dialog", { name: "Search this page" })
+		const input = overlay.getByRole("textbox")
+		await page.keyboard.press("Control+b")
+		await page.keyboard.press("Space")
+		await page.keyboard.press("ArrowDown")
+		await expect(overlay).toBeHidden()
+
+		await page.keyboard.press("/")
+		await expect(input).toBeFocused()
+		await expect(input).toHaveValue("")
+		await overlay.getByRole("button", { name: "Open when I type" }).click()
+		await overlay.getByRole("button", { name: "Cancel search" }).click()
+		await page.keyboard.type("work")
+		await expect(overlay).toBeHidden()
+
+		await page.reload()
+		await waitForRoom(page)
+		await page.keyboard.type("work")
+		await expect(overlay).toBeHidden()
+		await page.getByRole("button", { name: "Search this page" }).click()
+		await expect(input).toBeFocused()
+	})
+
 	test("the hologram answers questions", async ({ page }) => {
 		await page.goto("/")
 		await waitForRoom(page)
@@ -66,6 +255,72 @@ test.describe("home page story", () => {
 		await expect(page.getByRole("button", { name: "Take me there" })).toBeVisible()
 		await page.keyboard.press("Escape")
 		await expect(page.locator("#luxpanel")).not.toHaveClass(/open/)
+	})
+
+	test.describe("the tour with Lux", () => {
+		const step = (page: Page) => page.locator("#luxstep")
+		const next = (page: Page) => page.locator("#luxnext")
+
+		async function takeTour(page: Page) {
+			await page.goto("/")
+			await waitForRoom(page)
+			const lux = page.getByRole("button", { name: "Turn on the hologram" })
+			await expect(lux).toBeVisible()
+			await lux.press("Enter")
+			await expect(page.locator("#luxsay")).toContainText("I'm Lux", { timeout: 10_000 })
+			await page.getByRole("button", { name: "Take the tour" }).press("Enter")
+			await expect(step(page)).toHaveText("1 of 17")
+		}
+
+		test("Next goes through every stop, and Finish leaves you at the contact details", async ({
+			page,
+		}) => {
+			await takeTour(page)
+			await expect(next(page)).toBeFocused()
+			for (let stop = 2; stop <= 17; stop++) {
+				await page.keyboard.press("Enter")
+				await expect(step(page)).toHaveText(`${stop} of 17`)
+			}
+			await expect(page.locator("#luxface")).toBeVisible()
+			await expect(page.locator("#contact .mail a")).toBeInViewport()
+			await expect(next(page)).toHaveText("Finish")
+			await page.keyboard.press("Enter")
+			await expect(page.locator("#luxpanel")).not.toHaveClass(/open|tour/)
+			await expect(page.locator("#contact")).toBeFocused()
+		})
+
+		test("he moves on by himself, even without his voice", async ({ page }) => {
+			await page.route("**/voice-6/*.mp3", route => route.abort())
+			await takeTour(page)
+			await expect(step(page)).toHaveText("2 of 17", { timeout: 20_000 })
+			await expect(caption(page)).toContainText("I build AI for real work")
+		})
+
+		test("he waits when you scroll, and Skip ends the tour where you are", async ({ page }) => {
+			await takeTour(page)
+			await next(page).press("Enter")
+			await page.mouse.wheel(0, 200)
+			await expect(next(page)).toHaveText("Continue")
+			const stopped = await page.evaluate(() => scrollY)
+			await page.waitForTimeout(600)
+			expect(Math.abs((await page.evaluate(() => scrollY)) - stopped)).toBeLessThan(250)
+			await expect(step(page)).toHaveText("2 of 17")
+			await next(page).press("Enter")
+			await expect(step(page)).toHaveText("3 of 17")
+			await expect(next(page)).toHaveText("Next")
+			await page.getByRole("button", { name: "Skip tour" }).press("Enter")
+			await expect(page.locator("#luxpanel")).not.toHaveClass(/open|tour/)
+		})
+
+		test("with reduced motion he waits for Next at every stop", async ({ page }) => {
+			await page.emulateMedia({ reducedMotion: "reduce" })
+			await page.route("**/voice-6/*.mp3", route => route.abort())
+			await takeTour(page)
+			await page.waitForTimeout(14_000)
+			await expect(step(page)).toHaveText("1 of 17")
+			await next(page).press("Enter")
+			await expect(page.getByRole("heading", { name: "I build AI for real work" })).toBeInViewport()
+		})
 	})
 
 	test("the page policy allows the record's player", async ({ page }) => {
@@ -208,6 +463,7 @@ test("the page survives losing its 3D room", async ({ page }) => {
 	await page.goto("/")
 	await expect(page.locator("#stage")).toHaveClass(/bad/)
 	await expect(page.getByRole("heading", { level: 1 })).toContainText("PALUX")
+	await expect(page.getByRole("heading", { name: "Apps that keep working" })).toBeVisible()
 })
 
 test.describe("home page without JavaScript", () => {
@@ -216,6 +472,8 @@ test.describe("home page without JavaScript", () => {
 	test("still shows every section", async ({ page }) => {
 		await page.goto("/")
 		for (const name of [
+			"I build AI for real work",
+			"Apps that keep working",
 			"Selected work",
 			"Fix it once, then make it a rule",
 			"What I can do",

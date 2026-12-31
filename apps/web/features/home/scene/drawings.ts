@@ -822,10 +822,10 @@ export function createDrawings(world: World) {
 		[170, 104, 380, 253, ["certificate"]],
 		[635, 84, 330, 220, ["interns"]],
 		[1050, 104, 380, 253, ["explaining", "booth"]],
-		[170, 392, 180, 240, ["presenting"]],
+		[170, 392, 180, 240, ["speaking"]],
 		[380, 392, 170, 113, ["court"]],
 		[380, 519, 170, 113, ["catalyst"]],
-		[1050, 392, 380, 181, ["visit", "notarioph"]],
+		[1050, 392, 380, 181, ["notarioph"]],
 	]
 	const cover = (
 		im: ImageBitmap,

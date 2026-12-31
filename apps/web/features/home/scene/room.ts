@@ -1459,6 +1459,10 @@ export function createRoom(world: World, { geometry, drawings, onReady, onFail }
 		q.shadowBlur = 0
 		ht.needsUpdate = true
 	}
+	world.drawLux = seconds => {
+		drawHolo(seconds)
+		return hc
+	}
 	const placeHolo = (time: number, t: number) => {
 		const pd = Math.min(0.14, (time - pt) / 1000)
 		pt = time

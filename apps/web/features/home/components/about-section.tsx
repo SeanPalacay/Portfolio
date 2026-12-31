@@ -3,7 +3,7 @@ export function AboutSection() {
 		<section id="about" className="band">
 			<div className="in">
 				<h2>From freelance projects to leading and training teams</h2>
-				<div>
+				<div className="cols">
 					<p>
 						I started taking freelance projects in 2021, while studying in Bicol. Today I lead
 						project teams and work with clients from the first meeting to launch.

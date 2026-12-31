@@ -1,28 +1,8 @@
 import { loadAsset } from "@/core/lib/static-asset"
 
+import { isLine, LINES, type LineId } from "./lux-lines"
+import { createTour } from "./tour"
 import { asset, isFestive, type World } from "./world"
-
-const LINES: Record<string, string> = {
-	ny: "Happy New Year! I'm Lux, Sean's assistant. Ask me something, or scroll down and I'll show you around.",
-	hi: "Hi! I'm Lux, Sean's assistant. Ask me something, or scroll down and I'll show you around.",
-	c1: "Sean builds AI for real work. Chatbots and assistants that answer from your own documents, and get tested before people use them.",
-	c2: "He designs systems for government and business, with approvals, access control, and a record of every step.",
-	c3: "He leads project teams, and trains interns on real project work.",
-	c4: "He builds web and mobile apps around how people really work. When the internet drops, they can keep going, and sync later.",
-	work: "Here are four projects. Each one shows the need, what the team built, and the result.",
-	how: "This is Sean's rule. When a mistake keeps coming back, turn it into a check, so it gets caught next time.",
-	do: "These are the tools Sean uses. The ones closest to the logo are his strongest.",
-	exp: "Here is where Sean has worked, led, and studied.",
-	about: "Sean started with freelance projects in 2021. Today, he leads and trains teams.",
-	who: "Sean Jethro Palacay is a technical lead and full-stack engineer based in Metro Manila. He builds AI apps and business systems, and he also trains interns.",
-	built:
-		"Sean built RAG Factory, for AI chatbots that answer from documents, and QSign, for electronic signatures. He also worked on an e-invoicing app and a government procurement system.",
-	reach: "The best way to reach Sean is by email. I can take you to his contact details.",
-	again: "Yes? What would you like to know?",
-	contact: "Want to work with Sean? Send him an email. Thanks for visiting.",
-	people:
-		"Sean also trains students and presents to the people who use his systems. These are some of those moments.",
-}
 
 /** Lux, the hologram in the room. Recorded lines, spoken only after a click. */
 export function createHologram(world: World) {
@@ -30,11 +10,14 @@ export function createHologram(world: World) {
 		panel = world.byId("luxpanel"),
 		say = world.byId("luxsay"),
 		asks = world.byId("luxasks"),
+		face = world.byId<HTMLCanvasElement>("luxface"),
+		faceBrush = face.getContext("2d")!,
 		fest = isFestive(new Date())
 	let sound: { ac: AudioContext; an: AnalyserNode; data: Uint8Array<ArrayBuffer> } | null = null,
 		on = false,
 		src: AudioBufferSourceNode | null = null,
 		cancelHide = () => {},
+		cutShort = () => {},
 		last = "",
 		since = 0,
 		turn = 0
@@ -55,50 +38,94 @@ export function createHologram(world: World) {
 			src.stop()
 			src = null
 		}
+		cutShort()
 		world.duck(1)
 	}
+	const recording = async (id: LineId, ac: AudioContext) =>
+		(bufs[id] ??= await ac.decodeAudioData(
+			await loadAsset(asset(`voice-6/${id}.mp3`), world.signal)
+		))
+	const play = async (id: LineId, onDone: () => void) => {
+		const me = turn
+		if (!sound) return null
+		const { ac, an } = sound
+		const buffer = await recording(id, ac)
+		if (me !== turn || !on) return null
+		const voice = ac.createBufferSource()
+		voice.buffer = buffer
+		voice.connect(an)
+		voice.onended = () => {
+			src = null
+			world.duck(1)
+			onDone()
+		}
+		voice.start(ac.currentTime + 0.05)
+		src = voice
+		world.duck(0.28)
+		return buffer.duration
+	}
+	const announce = (id: LineId) => {
+		stop()
+		open(LINES[id], 0, false)
+		panel.classList.add("moving")
+	}
+	const narrate = async (id: LineId) => {
+		stop()
+		panel.classList.remove("moving")
+		const me = turn
+		const text = LINES[id]
+		open(text, 0, false)
+		const heard = new Promise<boolean>(resolve => {
+			cutShort = () => resolve(false)
+			play(id, () => resolve(true))
+				.catch(() => null)
+				.then(async length => {
+					if (length !== null || me !== turn) return
+					await world.wait(text.length * 65)
+					resolve(me === turn)
+				})
+				.catch(() => resolve(false))
+		})
+		return heard
+	}
+	const tour = createTour(world, {
+		announce,
+		narrate,
+		prepare: id => {
+			if (sound) recording(id, sound.ac).catch(() => {})
+		},
+		onEnd: () => {
+			stop()
+			panel.classList.remove("moving")
+			close()
+			for (const id of Object.keys(LINES)) said.add(id)
+			last = where()
+		},
+	})
 	const inRoom = () => world.trip.getBoundingClientRect().bottom > innerHeight * 0.5
 	const where = () => {
 		if (inRoom()) return ["hi", "c1", "c2", "c3", "c4"][Math.max(0, world.shown)] || "hi"
 		const y = innerHeight * 0.5
-		for (const k of ["work", "how", "do", "exp", "people", "about", "contact"]) {
+		for (const k of ["work", "suite", "how", "do", "exp", "people", "about", "contact"]) {
 			const r = world.byId(k).getBoundingClientRect()
 			if (r.top < y && r.bottom > y) return k
 		}
 		return ""
 	}
-	async function speak(k: string, ask: boolean, wait = 0) {
+	async function speak(k: LineId, ask: boolean, wait = 0) {
 		stop()
 		const me = turn,
-			id = k === "hi" && fest ? "ny" : k
+			id = k === "hi" && fest ? "ny" : k,
+			text = LINES[id]
 		said.add(k)
 		if (wait) {
 			const t0 = Date.now()
 			while (world.luxFace.up < 0.97 && Date.now() - t0 < 4000) await world.wait(60)
 		}
 		if (!on || me !== turn || !sound) return
-		const { ac, an } = sound,
-			line = LINES[id] ?? ""
-		open(line, ask ? 0 : 9000, ask)
-		let buffer: AudioBuffer
-		try {
-			buffer = bufs[id] ??= await ac.decodeAudioData(
-				await loadAsset(asset(`voice/${id}.mp3`), world.signal)
-			)
-		} catch {
-			return
-		}
-		if (!on || me !== turn) return
-		world.duck(0.28)
-		src = ac.createBufferSource()
-		src.buffer = buffer
-		src.connect(an)
-		src.start(ac.currentTime + 0.05)
-		if (!ask) open(line, buffer.duration * 1000 + 1600, false)
-		src.onended = () => {
-			src = null
-			world.duck(1)
-		}
+		open(text, ask ? 0 : 9000, ask)
+		const length = await play(id, () => {}).catch(() => null)
+		if (length !== null && !ask) open(text, length * 1000 + 1600, false)
 	}
 	const quiet = () => {
 		on = false
@@ -113,6 +140,7 @@ export function createHologram(world: World) {
 		"click",
 		() => {
 			world.luxFace.happy = 1
+			if (tour.isOn()) return
 			hit.classList.add("met")
 			if (!sound) {
 				const ac = new AudioContext(),
@@ -153,7 +181,9 @@ export function createHologram(world: World) {
 					o.stop(t + l + 0.4)
 				})
 			}
-			hit.setAttribute("aria-label", "Talk to Lux, Sean’s assistant")
+			hit.setAttribute("aria-label", "Talk to Lux")
+			world.byId("luxgo").hidden = true
+			for (const ask of asks.children) ask.removeAttribute("aria-current")
 			void speak(first ? "hi" : "again", true, first ? (world.still ? 0 : 1150) : 0)
 		},
 		{ signal: world.signal }
@@ -165,16 +195,24 @@ export function createHologram(world: World) {
 	asks.addEventListener(
 		"click",
 		e => {
-			const k = e.target instanceof HTMLElement ? e.target.dataset.ask : undefined
-			if (!k) return
+			const button =
+				e.target instanceof Element ? e.target.closest<HTMLElement>("[data-ask]") : null
+			const k = button?.dataset.ask
+			if (!button || !k) return
+			for (const other of asks.children) other.removeAttribute("aria-current")
 			world.luxFace.happy = 0.7
+			if (k === "tour") {
+				tour.start()
+				return
+			}
 			if (k === "go") {
 				close()
 				world.portal("contact")
 				return
 			}
 			world.byId("luxgo").hidden = k !== "reach"
-			void speak(k, true)
+			button.setAttribute("aria-current", "true")
+			if (isLine(k)) void speak(k, true)
 		},
 		{ signal: world.signal }
 	)
@@ -182,18 +220,20 @@ export function createHologram(world: World) {
 	window.addEventListener(
 		"keydown",
 		e => {
-			if (e.key === "Escape" && on) quiet()
+			if (e.key !== "Escape") return
+			if (tour.isOn()) tour.end()
+			else if (on) quiet()
 		},
 		{ signal: world.signal }
 	)
 	world.every(220, () => {
-		if (!on || document.hidden) return
+		if (!on || document.hidden || tour.isOn()) return
 		const k = where()
 		if (k !== last) {
 			last = k
 			since = Date.now()
 			if (!asks.hidden) close()
-		} else if (k && !said.has(k) && Date.now() - since > 650) void speak(k, false)
+		} else if (isLine(k) && !said.has(k) && Date.now() - since > 650) void speak(k, false)
 	})
 	document.addEventListener(
 		"visibilitychange",
@@ -203,7 +243,7 @@ export function createHologram(world: World) {
 		{ signal: world.signal }
 	)
 	/* keep the button on the hologram and the words beside it */
-	const follow = () => {
+	const follow = (time: number) => {
 		world.frame(follow)
 		let v = 0
 		if (src && sound) {
@@ -222,6 +262,19 @@ export function createHologram(world: World) {
 			hit.style.width = hit.style.height = `${d}px`
 			hit.style.transform = `translate(${world.luxPos.x - d / 2}px,${world.luxPos.y - d / 2}px)`
 		}
+		const isGuiding = tour.isOn() && !s && !!world.drawLux
+		face.hidden = !isGuiding
+		if (isGuiding && world.drawLux) {
+			faceBrush.clearRect(0, 0, face.width, face.height)
+			faceBrush.drawImage(
+				world.drawLux(world.still ? 1 : time / 1000),
+				0,
+				0,
+				face.width,
+				face.height
+			)
+		}
+		panel.classList.toggle("away", tour.isOn() && !inRoom())
 		const near = s && innerWidth > 900 && world.cur < 0.5
 		panel.classList.toggle("near", near)
 		panel.classList.toggle("low", s && innerWidth <= 900 && world.cur < 0.5)

@@ -21,11 +21,11 @@ const skills = [
 
 export function SkillsSection() {
 	return (
-		<section id="do" className="band">
+		<section id="do" className="band night">
 			<div className="in">
 				<h2>What I can do</h2>
 				<Image
-					className="art stack"
+					className="stack"
 					src="/portfolio/stack.svg"
 					data-still="/portfolio/stack-still.png"
 					width={1200}

@@ -7,11 +7,11 @@ export function ContactSection({ name }: { name: string | null }) {
 			<svg className="mark" viewBox="-40 -40 890 1021" aria-hidden="true" />
 			<div className="in">
 				<h2>Let’s talk</h2>
-				<p>
+				<p className="mail">
 					<a href="mailto:jethroyacalap@gmail.com">jethroyacalap@gmail.com</a>
 				</p>
-				<p>
-					<a href="https://www.linkedin.com/in/seanpalacay23">LinkedIn</a> &nbsp;{" "}
+				<p className="else">
+					<a href="https://www.linkedin.com/in/seanpalacay23">LinkedIn</a>
 					<a href="https://github.com/SeanPalacay">GitHub</a>
 				</p>
 				<p className="credits">

@@ -69,6 +69,8 @@ export const coreJourneys: Record<string, ProofJourney> = {
 		await step(async () => {
 			await expect(page.getByRole("heading", { level: 1 })).toContainText("PALUX")
 			await expect(page.getByText(/Technical lead and full-stack engineer/)).toBeVisible()
+			await expect(page.getByRole("link", { name: "See the work" })).toBeVisible()
+			await expect(page.getByRole("link", { name: "Email me" })).toBeVisible()
 			await expect(page.getByRole("heading", { name: "Selected work" })).toBeVisible()
 			await expect(page.getByRole("link", { name: /^login$/i })).toHaveCount(0)
 		})
@@ -91,12 +93,53 @@ export const coreJourneys: Record<string, ProofJourney> = {
 			await page.getByRole("link", { name: "Experience" }).click()
 			await expect(page).toHaveURL("/#exp")
 			await expect(page.getByRole("heading", { name: "Experience" })).toBeInViewport()
+			await expect(page.locator("#top a[aria-current]")).toHaveText("Experience")
+		})
+		await step(async () => {
+			const project = page.locator("#procurement")
+			const days = project.locator("[data-count]")
+			await project.evaluate(element =>
+				window.scrollTo({
+					top: element.getBoundingClientRect().top + window.scrollY - window.innerHeight,
+					behavior: "instant",
+				})
+			)
+			await expect(days).toHaveText("30")
+			await project
+				.locator(".story")
+				.evaluate(element => element.scrollIntoView({ behavior: "instant", block: "end" }))
+			await expect(days).toHaveText("7")
+		})
+		await step(async () => {
+			await page.keyboard.type("cum laude")
+			await expect(page.locator("#findstatus")).toHaveText("1 of 1 in Experience")
+			await page.keyboard.press("Enter")
+			await expect(page.locator("#find")).toBeHidden()
+			await expect(page.getByRole("heading", { name: "Cum Laude" })).toBeInViewport()
 		})
 		await step(async () => {
 			await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }))
+			await expect
+				.poll(() =>
+					page.locator("#luxhit").evaluate(button => {
+						const { x, y, width, height } = button.getBoundingClientRect()
+						return document.elementFromPoint(x + width / 2, y + height / 2) === button
+					})
+				)
+				.toBe(true)
 			// The button follows a hologram that never stops moving.
 			await page.getByRole("button", { name: "Turn on the hologram" }).click({ force: true })
 			await expect(page.locator("#luxsay")).toContainText("I'm Lux", { timeout: 10_000 })
+		})
+		await step(async () => {
+			await page.getByRole("button", { name: "Take the tour" }).press("Enter")
+			await expect(page.locator("#luxstep")).toHaveText("1 of 17")
+			await page.locator("#luxnext").press("Enter")
+			await expect(page.locator("#luxstep")).toHaveText("2 of 17")
+			await expect(page.locator("#caps li.on")).toContainText("I build AI for real work")
+			await page.getByRole("button", { name: "Skip tour" }).press("Enter")
+			await expect(page.locator("#luxpanel")).not.toHaveClass(/open/)
+			await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }))
 		})
 		await step(async () => {
 			await page.getByRole("button", { name: "Turn motion off" }).click()
@@ -105,6 +148,7 @@ export const coreJourneys: Record<string, ProofJourney> = {
 				"opacity",
 				"1"
 			)
+			await expect(page.locator("#procurement [data-count]")).toHaveText("7")
 		})
 	},
 	"auth-navigation": async ({ page, step }) => {
