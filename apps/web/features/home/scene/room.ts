@@ -19,10 +19,9 @@ const MESHES = {
 	soft: { start: 735746, indices: 512481, vertices: 98192, file: "soft" },
 } as const
 
-function unpack(
-	bytes: Uint8Array,
-	{ start, indices, vertices }: (typeof MESHES)[keyof typeof MESHES]
-) {
+type Packed = (typeof MESHES)[keyof typeof MESHES]
+
+function unpackIndex(bytes: Uint8Array, { start, indices }: Packed) {
 	const index = new Uint32Array(indices)
 	let newest = 0
 	for (let i = 0; i < indices; i++) {
@@ -31,17 +30,19 @@ function unpack(
 		index[i] = newest - back
 		if (back === 0) newest++
 	}
-	const values = new Uint16Array(vertices * 5)
-	for (let k = 0; k < 5; k++) {
-		const from = start + indices * 3 + k * vertices * 2
-		let value = 0
-		for (let i = 0; i < vertices; i++) {
-			const step = bytes[from + i]! | (bytes[from + vertices + i]! << 8)
-			value += (step >> 1) ^ -(step & 1)
-			values[i * 5 + k] = value
-		}
+	return index
+}
+
+function unpackValues(bytes: Uint8Array, { start, indices, vertices }: Packed, k: number) {
+	const values = new Uint16Array(vertices)
+	const from = start + indices * 3 + k * vertices * 2
+	let value = 0
+	for (let i = 0; i < vertices; i++) {
+		const step = bytes[from + i]! | (bytes[from + vertices + i]! << 8)
+		value += (step >> 1) ^ -(step & 1)
+		values[i] = value
 	}
-	return { index, values }
+	return values
 }
 
 type Spark = { x: number; y: number; vx: number; vy: number; l: number; d: number; s: number }
@@ -247,15 +248,23 @@ export async function createRoom(
 		const map = loadMap(n === "ground" ? mesh.file : `${mesh.file}${small ? "-s" : ""}.webp`)
 		const [t, buffer] = await Promise.all([map, geometry])
 		await world.nextFrame()
-		const { index, values: v } = unpack(new Uint8Array(buffer), mesh),
+		const bytes = new Uint8Array(buffer),
+			index = unpackIndex(bytes, mesh),
 			c = mesh.vertices,
 			p = new Float32Array(c * 3),
 			uv = new Float32Array(c * 2)
+		await world.nextFrame()
+		for (let k = 0; k < 3; k++) {
+			const v = unpackValues(bytes, mesh, k)
+			for (let i = 0; i < c; i++)
+				p[i * 3 + k] = n === "ground" ? v[i]! / 1000 - 12 : (v[i]! - 12000) / 2000
+		}
+		await world.nextFrame()
+		const across = unpackValues(bytes, mesh, 3),
+			down = unpackValues(bytes, mesh, 4)
 		for (let i = 0; i < c; i++) {
-			for (let k = 0; k < 3; k++)
-				p[i * 3 + k] = n === "ground" ? v[i * 5 + k]! / 1000 - 12 : (v[i * 5 + k]! - 12000) / 2000
-			uv[i * 2] = v[i * 5 + 3]! / 65535
-			uv[i * 2 + 1] = 1 - v[i * 5 + 4]! / 65535
+			uv[i * 2] = across[i]! / 65535
+			uv[i * 2 + 1] = 1 - down[i]! / 65535
 		}
 		const g = new T.BufferGeometry()
 		g.setAttribute("position", new T.BufferAttribute(p, 3))
@@ -627,7 +636,8 @@ export async function createRoom(
 		row.position.set(2.42, 0.62, 0.1)
 		row.rotation.z = 0.12
 		scene.add(row)
-		;[...year].forEach((n, i) => {
+		for (const [i, n] of [...year].entries()) {
+			await world.nextFrame()
 			const [p, closed] = D[n]!,
 				pts = []
 			for (let k = 0; k < p.length; k += 2) pts.push(V(p[k], 0, p[k + 1]))
@@ -641,7 +651,8 @@ export async function createRoom(
 					mesh(new T.SphereGeometry(0.078, 20, 14), foil, e!.toArray(), g)
 			lift.push({ o: g, z: 0, a: 0.012, s: 1.1, p: i * 0.9, r: 0.03 })
 			shade(2.62 + i * 0.595, 0.64 + i * 0.072, 0.36, 0.2, 0.75)
-		})
+		}
+		await world.nextFrame()
 		const knot = V(4.62, 3.75, 0.05)
 		mesh(new T.CylinderGeometry(0.07, 0.08, 0.07, 24).rotateX(Math.PI / 2), onyx, [
 			knot.x,
@@ -677,6 +688,7 @@ export async function createRoom(
 			scene.add(line)
 			lift.push({ o: g, z, a: 0.035, s: 0.7, p: i * 1.7, r: 0.05, line, q: q * 1.2 })
 		})
+		await world.nextFrame()
 		/* twelve round fruits for the new year */
 		mesh(
 			new T.LatheGeometry(
