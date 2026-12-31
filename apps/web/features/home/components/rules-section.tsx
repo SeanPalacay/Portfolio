@@ -1,6 +1,6 @@
 import type { ReactNode } from "react"
 
-const CROSS = "M-9 -9L9 9M9 -9L-9 9"
+const CROSS = "M9 9L-9 -9M9 -9L-9 9"
 
 const steps: { title: string; text: string; drawing: ReactNode }[] = [
 	{
