@@ -1,13 +1,13 @@
 import { chromium } from "@playwright/test"
 
 import type { FeatureMapEntry } from "../feature-map.ts"
+import { e2eLog } from "../log.ts"
 import { median, type Measurements } from "./compare.ts"
+import { slowdownFor, timeTask } from "./machine-speed.ts"
 import { signIn, type Account } from "./sign-in.ts"
 
 /** Odd, and enough that one slow load on a busy runner can't move the median much. */
 const RUNS = 9
-/** Slows the CPU so main-thread blocking shows up on a fast runner. */
-const CPU_SLOWDOWN = 4
 /** A fixed link, so a heavier or chattier page shows up in LCP. */
 const NETWORK = {
 	offline: false,
@@ -69,6 +69,7 @@ export async function measureVitals(
 		for (const entry of entries) {
 			const route = entry.routes[0]!
 			const runs: Collected[] = []
+			const taskTimes: number[] = []
 			// One sign-in for all runs: the endpoint is rate limited.
 			const account = target.accountFor(entry)
 			const cookies = account ? await signIn(target.apiUrl, target.webUrl, account) : []
@@ -77,9 +78,13 @@ export async function measureVitals(
 				try {
 					await context.addCookies(cookies.map(cookie => ({ ...cookie, url: target.apiUrl })))
 					const page = await context.newPage()
+					const taskMs = await timeTask(page)
+					taskTimes.push(taskMs)
 					const session = await context.newCDPSession(page)
 					await session.send("Network.emulateNetworkConditions", NETWORK)
-					await session.send("Emulation.setCPUThrottlingRate", { rate: CPU_SLOWDOWN })
+					await session.send("Emulation.setCPUThrottlingRate", {
+						rate: slowdownFor(taskMs),
+					})
 					await page.addInitScript(observeVitals)
 					const response = await page.goto(new URL(route, target.webUrl).href, {
 						waitUntil: "networkidle",
@@ -99,6 +104,10 @@ export async function measureVitals(
 					await context.close()
 				}
 			}
+			const taskMs = median(taskTimes)
+			e2eLog(
+				`${entry.id}: fixed task ${taskMs.toFixed(1)} ms, slowed ${slowdownFor(taskMs).toFixed(2)} times`
+			)
 			results[entry.id] = {
 				lcp: Math.round(median(runs.map(r => r.lcp))),
 				cls: Math.round(median(runs.map(r => r.cls)) * 1000) / 1000,
