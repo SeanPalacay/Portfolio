@@ -11,6 +11,31 @@ test.describe("home page", () => {
 		await expect(page.getByText(/Technical lead and full-stack engineer/)).toBeVisible()
 	})
 
+	test("serves the home page's social preview image", async ({ page, request }) => {
+		const openGraphImage = page.locator('meta[property="og:image"]')
+		await expect(openGraphImage).toHaveAttribute(
+			"content",
+			/^https?:\/\/.+\/portfolio\/palux-social\.jpg$/
+		)
+		const imageUrl = (await openGraphImage.getAttribute("content"))!
+
+		await expect(page.locator('meta[name="twitter:card"]')).toHaveAttribute(
+			"content",
+			"summary_large_image"
+		)
+		await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", imageUrl)
+		await expect(page.locator('meta[property="og:image:width"]')).toHaveAttribute("content", "1200")
+		await expect(page.locator('meta[property="og:image:height"]')).toHaveAttribute("content", "630")
+		await expect(page.locator('meta[property="og:image:alt"]')).toHaveAttribute(
+			"content",
+			/Sean Jethro Palacay/
+		)
+
+		const imageResponse = await request.get(new URL(imageUrl).pathname)
+		expect(imageResponse.ok()).toBe(true)
+		expect(imageResponse.headers()["content-type"]).toBe("image/jpeg")
+	})
+
 	test("lists four projects", async ({ page }) => {
 		await expect(page.locator("#work").getByRole("heading", { level: 3 })).toHaveCount(4)
 	})

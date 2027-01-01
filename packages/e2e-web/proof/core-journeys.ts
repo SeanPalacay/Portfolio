@@ -74,6 +74,15 @@ export const coreJourneys: Record<string, ProofJourney> = {
 			await expect(page.getByRole("heading", { name: "Selected work" })).toBeVisible()
 			await expect(page.getByRole("link", { name: /^login$/i })).toHaveCount(0)
 		})
+		await step(async () => {
+			const image = await page.locator('meta[property="og:image"]').getAttribute("content")
+			if (!image) throw new Error("The home page has no Open Graph image.")
+			await expect(page.locator('meta[name="twitter:image"]')).toHaveAttribute("content", image)
+			const response = await page.goto(new URL(image).pathname)
+			expect(response?.status()).toBe(200)
+			await expect(page.locator("img")).toHaveJSProperty("naturalWidth", 1200)
+			await expect(page.locator("img")).toHaveJSProperty("naturalHeight", 630)
+		})
 	},
 	"home-story": async ({ page, step }) => {
 		await step(async () => {

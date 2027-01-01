@@ -23,10 +23,9 @@ void test("a complete journey records one numbered screenshot per map step", asy
 	const recorder = createRecorder(feature, async file => {
 		files.push(file)
 	})
-	await recorder.step(succeed)
-	await recorder.step(succeed)
+	for (let index = 0; index < feature.steps.length; index++) await recorder.step(succeed)
 	recorder.finish()
-	assert.deepEqual(files, ["01.png", "02.png"])
+	assert.deepEqual(files, ["01.png", "02.png", "03.png"])
 	assert.deepEqual(
 		recorder.summary.steps.map(step => step.title),
 		feature.steps
@@ -74,8 +73,7 @@ void test("missing and extra actions cannot pass", async () => {
 	assert.throws(recorder.finish, /Missing/)
 	assert.equal(recorder.summary.failedStep, feature.steps[1])
 	const extra = createRecorder(feature, succeed)
-	await extra.step(succeed)
-	await extra.step(succeed)
+	for (let index = 0; index < feature.steps.length; index++) await extra.step(succeed)
 	await assert.rejects(extra.step(succeed), /Unexpected/)
 	assert.equal(extra.summary.status, "failed")
 })

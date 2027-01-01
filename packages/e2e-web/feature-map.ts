@@ -20,6 +20,7 @@ export const featureMap: readonly FeatureMapEntry[] = [
 		steps: [
 			"Open the home page while signed out.",
 			"Find the PALUX heading, the introduction, the links to the work and to an email, the selected work and no links into the app.",
+			"Check that social previews use the same public PALUX image for Open Graph and X.",
 		],
 		spec: "tests/home.spec.ts",
 		critical: false,
