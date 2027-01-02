@@ -15,7 +15,7 @@ test.describe("home page", () => {
 		const openGraphImage = page.locator('meta[property="og:image"]')
 		await expect(openGraphImage).toHaveAttribute(
 			"content",
-			/^https?:\/\/.+\/portfolio\/palux-social\.jpg$/
+			/^https?:\/\/.+\/portfolio\/palux-portrait\.jpg$/
 		)
 		const imageUrl = (await openGraphImage.getAttribute("content"))!
 

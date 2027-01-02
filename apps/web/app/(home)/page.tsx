@@ -7,11 +7,11 @@ import { env } from "@/env"
 const title = "PALUX, Sean Jethro Palacay"
 const description = "Technical lead and full-stack engineer building AI apps and business systems."
 const shareImage = {
-	url: "/portfolio/palux-social.jpg",
+	url: "/portfolio/palux-portrait.jpg",
 	width: 1200,
 	height: 630,
 	type: "image/jpeg",
-	alt: "PALUX, Sean Jethro Palacay, technical lead and full-stack engineer. His 3D studio floats above the clouds at sunset.",
+	alt: "PALUX, Sean Jethro Palacay, technical lead and full-stack engineer, speaking at an event.",
 }
 
 export const metadata: Metadata = {
